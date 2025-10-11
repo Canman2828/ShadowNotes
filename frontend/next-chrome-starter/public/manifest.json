@@ -24,10 +24,13 @@
       "matches": ["<all_urls>"]
     }
   ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": ["https://*/*", "http://*/*"],
-      "js": ["inject.js"],
+      "js": ["content.js"],
       "run_at": "document_idle"
     }
   ],
