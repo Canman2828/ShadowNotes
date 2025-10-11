@@ -1,0 +1,18 @@
+{
+  "name": "shadownotes-backend",
+  "version": "1.0.0",
+  "description": "Backend for ShadowNotes application",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node app.js",
+    "example": "node lib/example-usage.js"
+  },
+  "dependencies": {
+    "mongodb": "^6.20.0",
+    "dotenv": "^16.3.1"
+  },
+  "keywords": ["notes", "mongodb", "nodejs"],
+  "author": "",
+  "license": "MIT"
+}
