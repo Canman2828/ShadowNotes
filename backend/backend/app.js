@@ -1,5 +1,5 @@
 require('dotenv').config(); // Load environment variables from .env file
-const dbConfig = require('./lib/db-config');
+import { initialize } from './lib/db-config';
 
 /**
  * Initialize the application and database
@@ -9,7 +9,7 @@ async function startApp() {
     console.log('Starting ShadowNotes application...');
     
     // Initialize database connection
-    await dbConfig.initialize();
+    await initialize();
     
     console.log('✅ Database connected successfully');
     console.log('🚀 ShadowNotes backend is ready!');
@@ -28,4 +28,4 @@ if (require.main === module) {
   startApp();
 }
 
-module.exports = { startApp };
+export default { startApp };

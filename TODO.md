@@ -14,17 +14,17 @@ This is a focused plan to build a working MVP for ShadowNotes in 24 hours using 
   - [X] Set up a free cluster on MongoDB Atlas and get the connection string.
   - [X] Create a utility file (e.g., `lib/mongodb.js`) to manage the connection to the database.
 
-- [ ] **API Route (`pages/api/notes.js`)**:
-  - [ ] Create the file `pages/api/notes.js`.
-  - [ ] This single file will handle different request methods (e.g., `GET` and `POST`).
-  - [ ] **For `POST` requests**:
+- [X] **API Route (`pages/api/notes.js`)**:
+  - [X] Create the file `pages/api/notes.js`.
+  - [X] This single file will handle different request methods (e.g., `GET` and `POST`).
+  - [X] **For `POST` requests**:
     - Receive `url`, `text`, and `isPublic` from the request body.
     - Save a new note document to the `notes` collection in MongoDB.
-  - [ ] **For `GET` requests**:
+  - [X] **For `GET` requests**:
     - Receive a `url` from the query parameters.
     - Fetch all notes from the database where `url` matches and `isPublic` is `true`.
     - Return the notes as a JSON array.
-  - [ ] Add CORS headers to the response in the API route to allow the extension to make requests.
+  - [X] Add CORS headers to the response in the API route to allow the extension to make requests.
 
 ## 2. Web Extension (Frontend)
 

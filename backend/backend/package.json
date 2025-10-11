@@ -4,15 +4,42 @@
   "description": "Backend for ShadowNotes application",
   "main": "app.js",
   "scripts": {
-    "start": "node app.js",
-    "dev": "node app.js",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
     "example": "node lib/example-usage.js"
   },
   "dependencies": {
+    "dotenv": "^16.3.1",
     "mongodb": "^6.20.0",
-    "dotenv": "^16.3.1"
+    "next": "15.5.4"
   },
-  "keywords": ["notes", "mongodb", "nodejs"],
+  "devDependencies": {
+    "@babel/core": "^7.23.0",
+    "@babel/preset-env": "^7.23.0",
+    "@eslint/config-array": "^0.19.0",
+    "@eslint/object-schema": "^2.1.4",
+    "@jest/globals": "^29.7.0",
+    "@types/node": "^22",
+    "@types/react": "19.2.2",
+    "babel-jest": "^29.7.0",
+    "eslint": "^9.15.0",
+    "eslint-config-next": "15.1.0",
+    "jest": "^29.7.0",
+    "jest-environment-node": "^29.7.0",
+    "node-mocks-http": "^1.16.1",
+    "typescript": "^5.7.2"
+  },
+  "keywords": [
+    "notes",
+    "mongodb",
+    "nodejs",
+    "nextjs"
+  ],
   "author": "",
   "license": "MIT"
 }
