@@ -1,16 +1,23 @@
 {
   "manifest_version": 3,
-  "name": "NEXT-CHROME-STARTER",
-  "short_name": "N-C-S",
+  "name": "ShadowNotes",
+  "short_name": "SN",
   "version": "0.0.1",
-  "description": "Next.js Chrome Extension Starter, Demo Example by ibnzUK. https://github.com/ibnzUK/next-chrome-starter",
+  "description": "Highlight text, save per page, and jump back to it.",
   "icons": {
     "16": "/icons/icon16.png",
     "32": "/icons/icon32.png",
     "48": "/icons/icon48.png",
     "192": "/icons/icon192.png"
   },
-  "permissions": [],
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "contextMenus",
+    "tabs",
+    "sidePanel"
+  ],
   "web_accessible_resources": [
     {
       "resources": ["index.html"],
@@ -20,11 +27,24 @@
   "content_scripts": [
     {
       "matches": ["https://*/*", "http://*/*"],
-      "js": ["inject.js"]
+      "js": ["inject.js"],
+      "run_at": "document_idle"
     }
   ],
   "host_permissions": ["<all_urls>"],
   "action": {
     "default_popup": "index.html"
+  },
+  "side_panel": {
+    "default_path": "index.html"
+  },
+  "commands": {
+    "save-highlight": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+H",
+        "mac": "Command+Shift+H"
+      },
+      "description": "Save highlighted text as a note"
+    }
   }
 }
