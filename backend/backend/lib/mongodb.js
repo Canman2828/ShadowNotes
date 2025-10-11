@@ -1,4 +1,4 @@
-const { MongoClient } = require('mongodb');
+import { MongoClient } from 'mongodb';
 
 
 class MongoDB {
@@ -163,4 +163,4 @@ process.on('SIGTERM', async () => {
   process.exit(0);
 });
 
-module.exports = mongoInstance;
+export default mongoInstance;

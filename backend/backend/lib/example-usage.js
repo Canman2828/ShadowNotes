@@ -1,6 +1,7 @@
-require('dotenv').config(); // Load environment variables from .env file
-const mongodb = require('./mongodb');
-const dbConfig = require('./db-config');
+import dotenv from "dotenv";
+dotenv.config(); // Load environment variables from .env file
+import mongodb from "./mongodb.js";
+import dbConfig from "./db-config.js";
 
 /**
  * Example usage of the MongoDB utility
@@ -11,61 +12,62 @@ async function exampleUsage() {
     await dbConfig.initialize();
 
     // Get collections
-    const notesCollection = dbConfig.getCollection('notes');
-    const usersCollection = dbConfig.getCollection('users');
+    const notesCollection = dbConfig.getCollection("notes");
+    const usersCollection = dbConfig.getCollection("users");
 
     // Example: Create a user
     const newUser = {
-      username: 'john_doe',
-      email: 'john@example.com',
+      username: "john_doe",
+      email: "john@example.com",
       createdAt: new Date(),
-      isActive: true
+      isActive: true,
     };
-
     const userResult = await usersCollection.insertOne(newUser);
-    console.log('User created:', userResult.insertedId);
+    console.log("User created:", userResult.insertedId);
 
     // Example: Create a note
     const newNote = {
       userId: userResult.insertedId,
-      title: 'My First Note',
-      content: 'This is the content of my first note.',
-      tags: ['personal', 'important'],
+      title: "My First Note",
+      content: "This is the content of my first note.",
+      tags: ["personal", "important"],
       createdAt: new Date(),
       updatedAt: new Date(),
-      isDeleted: false
+      isDeleted: false,
     };
-
     const noteResult = await notesCollection.insertOne(newNote);
-    console.log('Note created:', noteResult.insertedId);
+    console.log("Note created:", noteResult.insertedId);
 
     // Example: Find notes by user
-    const userNotes = await notesCollection.find({ 
-      userId: userResult.insertedId,
-      isDeleted: false 
-    }).toArray();
-    console.log('User notes:', userNotes);
+    const userNotes = await notesCollection
+      .find({
+        userId: userResult.insertedId,
+        isDeleted: false,
+      })
+      .toArray();
+    console.log("User notes:", userNotes);
 
     // Example: Update a note
     await notesCollection.updateOne(
       { _id: noteResult.insertedId },
-      { 
-        $set: { 
-          content: 'Updated content',
-          updatedAt: new Date()
-        }
+      {
+        $set: {
+          content: "Updated content",
+          updatedAt: new Date(),
+        },
       }
     );
 
     // Example: Search notes by text
-    const searchResults = await notesCollection.find({
-      $text: { $search: 'first' }
-    }).toArray();
-    console.log('Search results:', searchResults);
+    const searchResults = await notesCollection
+      .find({
+        $text: { $search: "first" },
+      })
+      .toArray();
+    console.log("Search results:", searchResults);
 
     // Example: Using transactions
     const session = mongodb.startSession();
-    
     try {
       await session.withTransaction(async () => {
         // Perform multiple operations in a transaction
@@ -74,29 +76,26 @@ async function exampleUsage() {
           { $set: { isDeleted: true } },
           { session }
         );
-        
         await usersCollection.updateOne(
           { _id: userResult.insertedId },
           { $inc: { noteCount: -1 } },
           { session }
         );
       });
-      
-      console.log('Transaction completed successfully');
+      console.log("Transaction completed successfully");
     } finally {
       await session.endSession();
     }
 
     // Check connection status
     const isConnected = mongodb.isConnectedToDb();
-    console.log('Is connected:', isConnected);
+    console.log("Is connected:", isConnected);
 
     // Ping database
     const pingResult = await mongodb.ping();
-    console.log('Ping successful:', pingResult);
-
+    console.log("Ping successful:", pingResult);
   } catch (error) {
-    console.error('Example usage error:', error);
+    console.error("Example usage error:", error);
   } finally {
     // Clean up - disconnect from database
     await mongodb.disconnect();
@@ -104,8 +103,10 @@ async function exampleUsage() {
 }
 
 // Run example if this file is executed directly
-if (require.main === module) {
+import { fileURLToPath } from "url";
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   exampleUsage();
 }
 
-module.exports = { exampleUsage };
+const exampleUsageModule = { exampleUsage };
+export default exampleUsageModule;
