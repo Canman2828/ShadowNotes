@@ -44,8 +44,8 @@
   "commands": {
     "save-highlight": {
       "suggested_key": {
-        "default": "Ctrl+Shift+H",
-        "mac": "Command+Shift+H"
+        "default": "Ctrl+Shift+S",
+        "mac": "Command+Shift+S"
       },
       "description": "Save highlighted text as a note"
     }
