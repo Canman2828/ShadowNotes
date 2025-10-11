@@ -1,5 +1,7 @@
-require('dotenv').config(); // Load environment variables from .env file
-import { initialize } from './lib/db-config';
+import dotenv from "dotenv"; 
+dotenv.config(); // Load environment variables from .env file
+import { initialize } from './lib/db-config.js';
+import { fileURLToPath } from 'url';
 
 /**
  * Initialize the application and database
@@ -10,12 +12,11 @@ async function startApp() {
     
     // Initialize database connection
     await initialize();
-    
     console.log('✅ Database connected successfully');
     console.log('🚀 ShadowNotes backend is ready!');
-    
-    // Your application logic here
-    // For example, start Express server, set up routes, etc.
+    console.log('📝 API endpoints available at:');
+    console.log('   - POST /api/notes - Create a new note');
+    console.log('   - GET /api/notes?url=<url> - Get notes for a URL');
     
   } catch (error) {
     console.error('❌ Failed to start application:', error);
@@ -24,7 +25,7 @@ async function startApp() {
 }
 
 // Start the application
-if (require.main === module) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   startApp();
 }
 
