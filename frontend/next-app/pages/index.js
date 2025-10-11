@@ -5,11 +5,11 @@ const IndexPage = () => {
     <div className={styles.container}>
       <main className={styles.main}>
         <h1 className={styles.title}>
-          Welcome to <a href="https://nextjs.org">Next.js!</a>
+          Welcome to hell <a href="https://nextjs.org">Next.js!</a>
         </h1>
 
         <p className={styles.description}>
-          Get started by editing{" "}
+          Get started by leaving this ass shit{" "}
           <code className={styles.code}>pages/index.js</code>
         </p>
 
@@ -53,7 +53,7 @@ const IndexPage = () => {
           Powered by{" "}
           <span className={styles.logo}>
             <img
-              src="assets/vercel.svg"
+              src="/next-assets/vercel.svg"
               alt="Vercel Logo"
               width={144}
               height={16}
