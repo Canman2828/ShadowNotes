@@ -1,411 +1,255 @@
-// --- Simple but effective highlighter styles
-const SN_STYLE_ID = "__sn_style__";
-(function ensureStyle() { 
-  if (document.getElementById(SN_STYLE_ID)) return; 
-  const s = document.createElement("style"); 
-  s.id = SN_STYLE_ID; 
-  s.textContent = ` 
-    .sn-highlight { 
-      background-color: #ffeb3b !important; 
-      padding: 2px 4px !important;
-      border-radius: 3px !important;
-      box-shadow: 0 0 0 2px rgba(255,235,59,0.3) !important;
-      cursor: pointer !important;
-      transition: all 0.2s ease !important;
-      position: relative !important;
-    } 
-    .sn-highlight:hover {
-      background-color: #ffc107 !important;
-      box-shadow: 0 0 0 3px rgba(255,193,7,0.5) !important;
-    }
-    .sn-highlight.sn-active {
-      background-color: #ff5722 !important;
-      box-shadow: 0 0 0 4px rgba(255,87,34,0.6) !important;
-      animation: snGlow 2s ease-in-out !important;
-    }
-    .sn-pulse { 
-      animation: snPulse 1s ease-in-out 3 !important; 
-    } 
-    @keyframes snPulse { 
-      0%, 100% { transform: scale(1); } 
-      50% { transform: scale(1.05); } 
-    }
-    @keyframes snGlow {
-      0%, 100% { box-shadow: 0 0 0 4px rgba(255,87,34,0.6); }
-      50% { box-shadow: 0 0 0 8px rgba(255,87,34,0.8); }
-    }
-  `; 
-  document.head.appendChild(s);
-})();
+console.log('Shadow Notes content script loaded');
 
-// Simple XPath utilities
-function getXPath(element) {
-  if (element.id !== '') {
-    return 'id("' + element.id + '")';
+// Add highlighting styles
+const style = document.createElement('style');
+style.textContent = `
+  .sn-highlight {
+    background-color: #ffeb3b !important;
+    padding: 2px 4px !important;
+    border-radius: 3px !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
   }
-  if (element === document.body) {
-    return '/html/body';
+  .sn-highlight:hover {
+    background-color: #ffc107 !important;
+  }
+  .sn-highlight.sn-active {
+    background-color: #ff5722 !important;
+    animation: glow 2s ease-in-out !important;
+  }
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 5px rgba(255,87,34,0.6); }
+    50% { box-shadow: 0 0 20px rgba(255,87,34,0.8); }
+  }
+`;
+document.head.appendChild(style);
+
+// Check if extension context is valid
+function isExtensionValid() {
+  try {
+    return chrome.runtime && chrome.runtime.id;
+  } catch (error) {
+    return false;
+  }
+}
+
+// Simple function to save highlighted text
+async function saveHighlight() {
+  console.log('saveHighlight called');
+  
+  if (!isExtensionValid()) {
+    console.log('Extension context invalid, skipping save');
+    return;
   }
   
-  let ix = 0;
-  const siblings = element.parentNode.childNodes;
-  for (let i = 0; i < siblings.length; i++) {
-    const sibling = siblings[i];
-    if (sibling === element) {
-      return getXPath(element.parentNode) + '/' + element.tagName.toLowerCase() + '[' + (ix + 1) + ']';
-    }
-    if (sibling.nodeType === 1 && sibling.tagName === element.tagName) {
-      ix++;
-    }
-  }
-}
-
-function getElementByXPath(path) {
-  return document.evaluate(path, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
-}
-
-// Get current selection and create highlight data
-function getSelectionData() {
   const selection = window.getSelection();
-  if (!selection.rangeCount || selection.isCollapsed) return null;
+  if (!selection.rangeCount || selection.isCollapsed) {
+    console.log('No selection found');
+    return;
+  }
   
   const range = selection.getRangeAt(0);
-  const selectedText = range.toString().trim();
-  if (!selectedText) return null;
-  
-  // Get the container element
-  let container = range.commonAncestorContainer;
-  if (container.nodeType === Node.TEXT_NODE) {
-    container = container.parentElement;
+  const text = range.toString().trim();
+  if (!text) {
+    console.log('No text in selection');
+    return;
   }
   
-  // Create unique identifier
-  const id = 'sn_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+  console.log('Selected text:', text);
   
-  const data = {
-    id: id,
-    text: selectedText,
+  // Create highlight data
+  const highlightData = {
+    id: 'sn_' + Date.now(),
+    text: text,
     urlKey: location.hostname + location.pathname,
-    xpath: getXPath(container),
-    containerText: container.textContent,
-    startOffset: range.startOffset,
-    endOffset: range.endOffset,
     createdAt: Date.now(),
     type: 'highlight'
   };
   
-  console.log('Created highlight data:', data);
-  return data;
-}
-
-// Apply highlight to the page
-function applyHighlight(data) {
+  console.log('Highlight data:', highlightData);
+  
   try {
-    // Find the container element
-    const container = getElementByXPath(data.xpath);
-    if (!container) {
-      console.warn('Container not found for highlight:', data.id);
-      return fallbackHighlight(data);
-    }
+    // Save to storage
+    const result = await chrome.storage.local.get(['snNotes']);
+    const snNotes = result.snNotes || {};
+    const pageNotes = snNotes[highlightData.urlKey] || [];
     
-    // Find the text in the container
-    const containerText = container.textContent;
-    const textIndex = containerText.indexOf(data.text);
+    pageNotes.push(highlightData);
+    snNotes[highlightData.urlKey] = pageNotes;
     
-    if (textIndex === -1) {
-      console.warn('Text not found in container for highlight:', data.id);
-      return fallbackHighlight(data);
-    }
+    await chrome.storage.local.set({ snNotes });
+    console.log('Saved to storage successfully. Total notes:', pageNotes.length);
     
-    // Create a text walker to find the exact text node
-    const walker = document.createTreeWalker(
-      container,
-      NodeFilter.SHOW_TEXT,
-      null,
-      false
-    );
-    
-    let currentOffset = 0;
-    let textNode = null;
-    let startOffset = 0;
-    
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      const nodeLength = node.textContent.length;
-      
-      if (currentOffset + nodeLength > textIndex) {
-        textNode = node;
-        startOffset = textIndex - currentOffset;
-        break;
-      }
-      currentOffset += nodeLength;
-    }
-    
-    if (!textNode) {
-      console.warn('Text node not found for highlight:', data.id);
-      return fallbackHighlight(data);
-    }
-    
-    // Create the highlight span
-    const range = document.createRange();
-    range.setStart(textNode, startOffset);
-    range.setEnd(textNode, startOffset + data.text.length);
-    
+    // Apply highlight to page
     const span = document.createElement('span');
     span.className = 'sn-highlight';
-    span.dataset.snId = data.id;
-    span.title = 'Click to jump to this highlight';
+    span.dataset.snId = highlightData.id;
+    span.title = 'Shadow Note highlight - Click to jump';
     
     // Add click handler
-    span.addEventListener('click', function(e) {
-      e.preventDefault();
+    span.addEventListener('click', function() {
       jumpToHighlight(span);
     });
     
     range.surroundContents(span);
-    console.log('Applied highlight successfully:', data.id);
-    return span;
-    
-  } catch (error) {
-    console.error('Error applying highlight:', error);
-    return fallbackHighlight(data);
-  }
-}
-
-// Fallback method using simple text search
-function fallbackHighlight(data) {
-  console.log('Using fallback highlight method for:', data.id);
-  
-  const walker = document.createTreeWalker(
-    document.body,
-    NodeFilter.SHOW_TEXT,
-    null,
-    false
-  );
-  
-  let textNode;
-  while (textNode = walker.nextNode()) {
-    const text = textNode.textContent;
-    const index = text.indexOf(data.text);
-    
-    if (index !== -1) {
-      try {
-        const range = document.createRange();
-        range.setStart(textNode, index);
-        range.setEnd(textNode, index + data.text.length);
-        
-        const span = document.createElement('span');
-        span.className = 'sn-highlight';
-        span.dataset.snId = data.id;
-        span.title = 'Click to jump to this highlight';
-        
-        span.addEventListener('click', function(e) {
-          e.preventDefault();
-          jumpToHighlight(span);
-        });
-        
-        range.surroundContents(span);
-        console.log('Applied fallback highlight successfully:', data.id);
-        return span;
-      } catch (error) {
-        console.warn('Fallback highlight failed:', error);
-        continue;
-      }
-    }
-  }
-  
-  console.error('Could not apply highlight:', data.id);
-  return null;
-}
-
-// Jump to a specific highlight with visual feedback
-function jumpToHighlight(element) {
-  // Remove active class from all highlights
-  document.querySelectorAll('.sn-highlight.sn-active').forEach(el => {
-    el.classList.remove('sn-active');
-  });
-  
-  // Add active class and scroll to element
-  element.classList.add('sn-active');
-  element.scrollIntoView({ 
-    behavior: 'smooth', 
-    block: 'center',
-    inline: 'nearest'
-  });
-  
-  // Remove active class after animation
-  setTimeout(() => {
-    element.classList.remove('sn-active');
-  }, 3000);
-  
-  console.log('Jumped to highlight:', element.dataset.snId);
-}
-
-// Save current selection
-async function saveSelection() {
-  console.log('saveSelection called');
-  const data = getSelectionData();
-  if (!data) {
-    console.log('No valid selection to save');
-    return;
-  }
-  
-  try {
-    console.log('Saving highlight data:', data);
-    
-    // Get existing notes
-    const result = await chrome.storage.local.get(['snNotes']);
-    const snNotes = result.snNotes || {};
-    const pageNotes = snNotes[data.urlKey] || [];
-    
-    console.log('Existing notes for page:', pageNotes.length);
-    
-    // Add new highlight
-    pageNotes.push(data);
-    snNotes[data.urlKey] = pageNotes;
-    
-    // Save to storage
-    await chrome.storage.local.set({ snNotes });
-    console.log('Saved highlight to storage:', data.id);
-    console.log('Total notes now:', pageNotes.length);
-    
-    // Apply highlight to page
-    const element = applyHighlight(data);
-    if (element) {
-      element.classList.add('sn-pulse');
-      setTimeout(() => element.classList.remove('sn-pulse'), 3000);
-      console.log('Applied highlight to page');
-    } else {
-      console.error('Failed to apply highlight to page');
-    }
+    console.log('Applied highlight to page');
     
     // Clear selection
     window.getSelection().removeAllRanges();
     
-    // Notify extension popup to refresh
-    chrome.runtime.sendMessage({ type: 'SN_HIGHLIGHT_SAVED' });
+    // Notify popup to refresh (with error handling)
+    try {
+      chrome.runtime.sendMessage({ type: 'SN_HIGHLIGHT_SAVED' });
+    } catch (error) {
+      console.log('Could not notify popup (extension may be reloading)');
+    }
     
   } catch (error) {
-    console.error('Error saving selection:', error);
+    console.error('Error saving highlight:', error);
   }
 }
 
-// Load and apply all highlights for current page
+// Jump to highlight with visual feedback
+function jumpToHighlight(element) {
+  console.log('Jumping to highlight:', element.dataset.snId);
+  
+  // Remove active from all
+  document.querySelectorAll('.sn-highlight.sn-active').forEach(el => {
+    el.classList.remove('sn-active');
+  });
+  
+  // Add active and scroll
+  element.classList.add('sn-active');
+  element.scrollIntoView({ 
+    behavior: 'smooth', 
+    block: 'center' 
+  });
+  
+  // Remove active after 3 seconds
+  setTimeout(() => {
+    element.classList.remove('sn-active');
+  }, 3000);
+}
+
+// Load existing highlights
 async function loadHighlights() {
+  if (!isExtensionValid()) {
+    console.log('Extension context invalid, skipping load');
+    return;
+  }
+  
   const urlKey = location.hostname + location.pathname;
+  console.log('Loading highlights for:', urlKey);
   
   try {
     const result = await chrome.storage.local.get(['snNotes']);
     const snNotes = result.snNotes || {};
     const pageNotes = snNotes[urlKey] || [];
     
-    console.log('Loading highlights for page:', urlKey, 'Found:', pageNotes.length);
+    console.log('Found highlights:', pageNotes.length);
     
-    pageNotes.forEach(data => {
-      if (data.type === 'highlight' && !document.querySelector(`[data-sn-id="${data.id}"]`)) {
-        console.log('Applying highlight:', data.id, data.text.substring(0, 50));
-        applyHighlight(data);
+    pageNotes.forEach(note => {
+      if (note.type === 'highlight' && !document.querySelector(`[data-sn-id="${note.id}"]`)) {
+        console.log('Applying existing highlight:', note.text.substring(0, 30));
+        
+        // Simple text search and highlight
+        const walker = document.createTreeWalker(
+          document.body,
+          NodeFilter.SHOW_TEXT
+        );
+        
+        let textNode;
+        while (textNode = walker.nextNode()) {
+          const text = textNode.textContent;
+          const index = text.indexOf(note.text);
+          
+          if (index !== -1) {
+            try {
+              const range = document.createRange();
+              range.setStart(textNode, index);
+              range.setEnd(textNode, index + note.text.length);
+              
+              const span = document.createElement('span');
+              span.className = 'sn-highlight';
+              span.dataset.snId = note.id;
+              span.title = 'Shadow Note highlight - Click to jump';
+              
+              span.addEventListener('click', function() {
+                jumpToHighlight(span);
+              });
+              
+              range.surroundContents(span);
+              console.log('Applied existing highlight:', note.id);
+              break;
+            } catch (error) {
+              console.warn('Could not apply highlight:', error);
+            }
+          }
+        }
       }
     });
-    
   } catch (error) {
-    console.error('Error loading highlights:', error);
-  }
-}
-
-// Jump to specific highlight by ID
-async function jumpToHighlightById(id) {
-  const element = document.querySelector(`[data-sn-id="${id}"]`);
-  if (element) {
-    jumpToHighlight(element);
-  } else {
-    console.warn('Highlight element not found:', id);
-    // Try to reload highlights and then jump
-    await loadHighlights();
-    setTimeout(() => {
-      const retryElement = document.querySelector(`[data-sn-id="${id}"]`);
-      if (retryElement) {
-        jumpToHighlight(retryElement);
-      }
-    }, 500);
-  }
-}
-
-// Remove highlight from page
-function removeHighlight(id) {
-  const element = document.querySelector(`[data-sn-id="${id}"]`);
-  if (element) {
-    // Replace the highlight span with its text content
-    const parent = element.parentNode;
-    const textNode = document.createTextNode(element.textContent);
-    parent.replaceChild(textNode, element);
-    
-    // Normalize the parent to merge adjacent text nodes
-    parent.normalize();
-    
-    console.log('Removed highlight:', id);
+    if (error.message.includes('Extension context invalidated')) {
+      console.log('Extension was reloaded, stopping highlight loading');
+    } else {
+      console.error('Error loading highlights:', error);
+    }
   }
 }
 
 // Message listener
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  console.log('Content script received message:', message);
+  console.log('Message received:', message);
+  
+  if (!isExtensionValid()) {
+    console.log('Extension context invalid, ignoring message');
+    return;
+  }
   
   switch (message.type) {
     case 'SN_SAVE_FROM_CONTEXT':
-    case 'SN_SAVE_FROM_POPUP':
-      saveSelection().then(() => {
+      console.log('Saving from context menu');
+      saveHighlight().then(() => {
         sendResponse({ success: true });
       }).catch(error => {
-        console.error('Error in save message handler:', error);
-        sendResponse({ success: false, error: error.message });
-      });
-      return true; // Keep message channel open
-      
-    case 'SN_REAPPLY':
-      loadHighlights().then(() => {
-        sendResponse({ success: true });
-      }).catch(error => {
-        console.error('Error in reapply message handler:', error);
-        sendResponse({ success: false, error: error.message });
+        console.error('Error saving:', error);
+        sendResponse({ success: false });
       });
       return true;
       
     case 'SN_SCROLL_TO':
       if (message.id) {
-        jumpToHighlightById(message.id).then(() => {
-          sendResponse({ success: true });
-        }).catch(error => {
-          console.error('Error in scroll message handler:', error);
-          sendResponse({ success: false, error: error.message });
-        });
-        return true;
+        console.log('Scrolling to:', message.id);
+        const element = document.querySelector(`[data-sn-id="${message.id}"]`);
+        if (element) {
+          jumpToHighlight(element);
+        } else {
+          console.warn('Element not found:', message.id);
+        }
+        sendResponse({ success: true });
       }
       break;
       
     case 'SN_REMOVE_HIGHLIGHT':
       if (message.id) {
-        removeHighlight(message.id);
+        const element = document.querySelector(`[data-sn-id="${message.id}"]`);
+        if (element) {
+          const parent = element.parentNode;
+          const textNode = document.createTextNode(element.textContent);
+          parent.replaceChild(textNode, element);
+          parent.normalize();
+          console.log('Removed highlight:', message.id);
+        }
         sendResponse({ success: true });
       }
       break;
   }
-  
-  sendResponse({ success: false, error: 'Unknown message type' });
 });
 
-// Initialize when page loads
-function initialize() {
-  console.log('Shadow Notes content script initialized on:', location.hostname + location.pathname);
+// Initialize
+console.log('Initializing Shadow Notes on:', location.hostname + location.pathname);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', loadHighlights);
+} else {
   loadHighlights();
 }
-
-// Wait for page to be ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initialize);
-} else {
-  initialize();
-}
-
-// Also load on window load for extra safety
-window.addEventListener('load', loadHighlights);
