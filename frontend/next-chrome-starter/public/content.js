@@ -9,26 +9,27 @@ function isExtensionContextValid() {
   }
 }
 
-// Add highlighting styles
+// Add highlighting styles with softer colors
 const style = document.createElement('style');
 style.textContent = `
   .sn-highlight {
-    background-color: #ffeb3b !important;
+    background-color: #fff3cd !important;
     padding: 2px 4px !important;
     border-radius: 3px !important;
     cursor: pointer !important;
     transition: all 0.2s ease !important;
+    border-left: 3px solid #f0c674 !important;
   }
   .sn-highlight:hover {
-    background-color: #ffc107 !important;
+    background-color: #ffeaa7 !important;
   }
   .sn-highlight.sn-active {
-    background-color: #ff5722 !important;
+    background-color: #fdcb6e !important;
     animation: glow 2s ease-in-out !important;
   }
   @keyframes glow {
-    0%, 100% { box-shadow: 0 0 5px rgba(255,87,34,0.6); }
-    50% { box-shadow: 0 0 20px rgba(255,87,34,0.8); }
+    0%, 100% { box-shadow: 0 0 5px rgba(240,198,116,0.4); }
+    50% { box-shadow: 0 0 15px rgba(240,198,116,0.6); }
   }
 `;
 document.head.appendChild(style);
