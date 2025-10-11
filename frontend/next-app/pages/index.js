@@ -55,7 +55,7 @@ const IndexPage = () => {
             <img
               src="assets/vercel.svg"
               alt="Vercel Logo"
-              width={72}
+              width={144}
               height={16}
             />
           </span>
