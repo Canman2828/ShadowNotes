@@ -16,19 +16,27 @@ const mockGetCollection = dbConfig.default.getCollection;
 
 describe('/api/notes', () => {
   let mockCollection;
+  let mockToArray;
+  let mockSort;
+  let mockFind;
 
   beforeEach(() => {
     // Reset all mocks
     jest.clearAllMocks();
 
+    // Create properly chained mocks
+    mockToArray = jest.fn();
+    mockSort = jest.fn(() => ({
+      toArray: mockToArray,
+    }));
+    mockFind = jest.fn(() => ({
+      sort: mockSort,
+    }));
+
     // Create mock collection
     mockCollection = {
       insertOne: jest.fn(),
-      find: jest.fn(() => ({
-        sort: jest.fn(() => ({
-          toArray: jest.fn(),
-        })),
-      })),
+      find: mockFind,
     };
 
     // Setup database mocks
@@ -59,7 +67,7 @@ describe('/api/notes', () => {
         query: { url: 'https://example.com' },
       });
 
-      mockCollection.find().sort().toArray.mockResolvedValue([]);
+      mockToArray.mockResolvedValue([]);
 
       await handler(req, res);
 
@@ -240,7 +248,7 @@ describe('/api/notes', () => {
       });
 
       const publicNotes = mockNotes.filter(note => note.isPublic);
-      mockCollection.find().sort().toArray.mockResolvedValue(publicNotes);
+      mockToArray.mockResolvedValue(publicNotes);
 
       await handler(req, res);
 
@@ -252,7 +260,7 @@ describe('/api/notes', () => {
       expect(responseData[0].isOwn).toBe(false);
 
       // Verify the query was called correctly for anonymous users
-      expect(mockCollection.find).toHaveBeenCalledWith({
+      expect(mockFind).toHaveBeenCalledWith({
         url: 'https://example.com',
         isPublic: true,
       });
@@ -267,7 +275,7 @@ describe('/api/notes', () => {
         },
       });
 
-      mockCollection.find().sort().toArray.mockResolvedValue(mockNotes);
+      mockToArray.mockResolvedValue(mockNotes);
 
       await handler(req, res);
 
@@ -283,7 +291,7 @@ describe('/api/notes', () => {
       expect(otherNote.isOwn).toBe(false);
 
       // Verify the query was called correctly for authenticated users
-      expect(mockCollection.find).toHaveBeenCalledWith({
+      expect(mockFind).toHaveBeenCalledWith({
         url: 'https://example.com',
         $or: [
           { isPublic: true },
@@ -327,7 +335,7 @@ describe('/api/notes', () => {
         query: { url: 'https://example.com' },
       });
 
-      mockCollection.find().sort().toArray.mockRejectedValue(new Error('Query failed'));
+      mockToArray.mockRejectedValue(new Error('Query failed'));
 
       await handler(req, res);
 
@@ -355,11 +363,11 @@ describe('/api/notes', () => {
           headers: testCase.headers,
         });
 
-        mockCollection.find().sort().toArray.mockResolvedValue([]);
+        mockToArray.mockResolvedValue([]);
 
         await handler(req, res);
 
-        expect(mockCollection.find).toHaveBeenCalledWith({
+        expect(mockFind).toHaveBeenCalledWith({
           url: 'https://example.com',
           $or: [
             { isPublic: true },
@@ -403,13 +411,19 @@ describe('/api/notes', () => {
         },
         {
           name: 'Both Authorization and User ID',
-          headers: { 'authorization': 'Bearer token123', 'x-user-id': 'user123' },
+          headers: {
+            'authorization': 'Bearer token123',
+            'x-user-id': 'user123',
+          },
           expectedAuth: true,
           expectedUserId: 'user123',
         },
         {
           name: 'User token and User ID',
-          headers: { 'x-user-token': 'token456', 'x-user-id': 'user456' },
+          headers: {
+            'x-user-token': 'token456',
+            'x-user-id': 'user456',
+          },
           expectedAuth: true,
           expectedUserId: 'user456',
         },
