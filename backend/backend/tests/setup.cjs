@@ -18,7 +18,7 @@ if (!process.env.MONGODB_URI) {
   process.env.MONGODB_URI = 'mongodb+srv://username:password@cluster.mongodb.net/';
 }
 if (!process.env.DB_NAME) {
-  process.env.DB_NAME = 'shadownotes';
+  process.env.DB_NAME = 'shadownotes_test';
 }
 
 // Global test timeout
