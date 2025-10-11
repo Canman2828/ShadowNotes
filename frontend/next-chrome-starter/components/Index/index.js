@@ -97,25 +97,7 @@ export default function Index() {
         </div>
       </div>
 
-      {/* Add Note Section */}
-      <div className={styles.addNoteSection}>
-        <textarea
-          className={styles.noteInput}
-          placeholder="Add a note for this page..."
-          value={newNote}
-          onChange={(e) => setNewNote(e.target.value)}
-          rows={3}
-        />
-        <button 
-          className={styles.addButton}
-          onClick={addNote}
-          disabled={!newNote.trim()}
-        >
-          Add Note
-        </button>
-      </div>
-
-      {/* Notes List */}
+      {/* Notes List - Now First */}
       <div className={styles.notesSection}>
         <div className={styles.sectionHeader}>
           <h3>Notes & Highlights ({notes.length})</h3>
@@ -126,7 +108,7 @@ export default function Index() {
             <div className={styles.emptyState}>
               <p>No notes yet for this page</p>
               <p className={styles.hint}>
-                • Add a note above<br/>
+                • Add a note below<br/>
                 • Select text and right-click to highlight<br/>
                 • Use Ctrl+Shift+H to quick-save highlights
               </p>
@@ -167,6 +149,24 @@ export default function Index() {
             ))
           )}
         </div>
+      </div>
+
+      {/* Add Note Section - Now at Bottom */}
+      <div className={styles.addNoteSection}>
+        <textarea
+          className={styles.noteInput}
+          placeholder="Add a note for this page..."
+          value={newNote}
+          onChange={(e) => setNewNote(e.target.value)}
+          rows={3}
+        />
+        <button 
+          className={styles.addButton}
+          onClick={addNote}
+          disabled={!newNote.trim()}
+        >
+          Add Note
+        </button>
       </div>
     </div>
   );
