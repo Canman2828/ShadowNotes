@@ -1,6 +1,6 @@
 import dbConfig from '../../lib/db-config.js';
 import GetEmbeddings from '../../lib/vector-gen.js';
-import { getAuth, clerkClient } from '@clerk/nextjs/server'
+import { getAuth } from '@clerk/nextjs/server';
 import { ObjectId } from 'mongodb';
 
 /**
@@ -17,20 +17,14 @@ function setCorsHeaders(res) {
 /**
  * Extract user information from request headers
  * @param {Object} req - Request object
- * @returns {Object|null} User object or null if not authenticated
+ * @returns {string|null} User ID or null if not authenticated
  */
 async function getUserFromHeaders(req) {
     try {
-        const { isAuthenticated, userId } = getAuth(req)
-
-        if (!isAuthenticated) {
-            return null
-          }
-        
-          return userId
-        
+        const { userId } = getAuth(req);
+        return userId || null;
     } catch (error) {
-        console.error('Error parsing user from headers:', error);
+        console.error('[AUTH] Error getting user from headers:', error);
         return null;
     }
 }
@@ -41,29 +35,42 @@ async function getUserFromHeaders(req) {
  * @param {Object} res - Response object
  */
 function handleOptions(req, res) {
+    console.log('[OPTIONS] CORS preflight request received');
     setCorsHeaders(res);
     res.status(200).end();
 }
 
 /**
- * Handle POST requests - Create a new note
+ * Handle POST requests - Create or update a note
  * @param {Object} req - Request object
  * @param {Object} res - Response object
  */
 async function handlePost(req, res) {
+    const requestId = Date.now();
+    console.log(`[POST:${requestId}] Starting request`);
+    
     try {
         const { url, text, isPublic, highlightedText, id } = req.body;
+        console.log(`[POST:${requestId}] Request body:`, {
+            url: url?.substring(0, 50) + '...',
+            textLength: text?.length,
+            highlightedTextLength: highlightedText?.length,
+            isPublic,
+            noteId: id || 'NEW'
+        });
 
         // Validate required fields
         if (!url || !text || !highlightedText) {
+            console.warn(`[POST:${requestId}] Validation failed - missing required fields`);
             return res.status(400).json({
                 error: 'Missing required fields',
-                message: 'Both url and text are required'
+                message: 'url, text, and highlightedText are required'
             });
         }
 
         // Validate isPublic field
         if (typeof isPublic !== 'boolean') {
+            console.warn(`[POST:${requestId}] Validation failed - isPublic must be boolean, got: ${typeof isPublic}`);
             return res.status(400).json({
                 error: 'Invalid isPublic field',
                 message: 'isPublic must be a boolean value'
@@ -71,22 +78,26 @@ async function handlePost(req, res) {
         }
 
         // Get user information from headers
-        const user = await getUserFromHeaders(req);
+        console.log(`[POST:${requestId}] Authenticating user`);
+        const userId = await getUserFromHeaders(req);
 
-        if (!user) {
+        if (!userId) {
+            console.warn(`[POST:${requestId}] Authentication failed - no user found`);
             return res.status(401).json({
                 error: 'Unauthorized',
                 message: 'Authentication required to create notes'
             });
         }
+        console.log(`[POST:${requestId}] User authenticated: ${userId}`);
 
         // Ensure database is connected
         try {
-            // Handle both ES6 and CommonJS module formats
+            console.log(`[POST:${requestId}] Connecting to database`);
             const dbConfigInstance = dbConfig.default || dbConfig;
             await dbConfigInstance.initialize();
+            console.log(`[POST:${requestId}] Database connected`);
         } catch (dbError) {
-            console.error('Database connection error:', dbError);
+            console.error(`[POST:${requestId}] Database connection failed:`, dbError);
             return res.status(503).json({
                 error: 'Database connection failed',
                 message: 'Unable to connect to database'
@@ -96,26 +107,34 @@ async function handlePost(req, res) {
         // Get notes collection
         const notesCollection = (dbConfig.default || dbConfig).getCollection('notes');
         
-        if(id){
-            // Find the note by ID
-
-const noteId = new ObjectId(id);
+        if (id) {
+            // UPDATE EXISTING NOTE
+            console.log(`[POST:${requestId}] Updating note: ${id}`);
+            
+            const noteId = new ObjectId(id);
             const existingNote = await notesCollection.findOne({ _id: noteId });
 
             if (!existingNote) {
+                console.warn(`[POST:${requestId}] Note not found: ${id}`);
                 return res.status(404).json({
                     error: 'Note not found',
                     message: 'No note found with the provided ID'
                 });
             }
 
-            // Check if user owns the note or if it's public
-            if (existingNote.userId !== user && !existingNote.isPublic) {
+            console.log(`[POST:${requestId}] Found note, checking permissions (owner: ${existingNote.userId})`);
+
+            // Check if user owns the note
+            if (existingNote.userId !== userId) {
+                console.warn(`[POST:${requestId}] Permission denied - user ${userId} cannot update note owned by ${existingNote.userId}`);
                 return res.status(403).json({
                     error: 'Forbidden',
                     message: 'You do not have permission to update this note'
                 });
             }
+
+            console.log(`[POST:${requestId}] Generating embeddings for updated note`);
+            const vector = await GetEmbeddings(text.trim());
 
             // Update the existing note
             const updatedNote = {
@@ -124,23 +143,25 @@ const noteId = new ObjectId(id);
                 highlightedText: highlightedText.trim(),
                 isPublic: isPublic,
                 updatedAt: new Date(),
-                vector: await GetEmbeddings(text.trim())
+                vector: vector
             };
 
+            console.log(`[POST:${requestId}] Updating note in database`);
             const updateResult = await notesCollection.updateOne(
                 { _id: noteId },
                 { $set: updatedNote }
             );
 
             if (updateResult.modifiedCount === 0) {
+                console.error(`[POST:${requestId}] Update failed - no documents modified`);
                 return res.status(500).json({
                     error: 'Update failed',
                     message: 'Failed to update the note'
                 });
             }
 
-            // Return success response
-            res.status(200).json({
+            console.log(`[POST:${requestId}] ✓ Note updated successfully`);
+            return res.status(200).json({
                 success: true,
                 message: 'Note updated successfully',
                 noteId: noteId,
@@ -156,64 +177,73 @@ const noteId = new ObjectId(id);
                 }
             });
 
+        } else {
+            // CREATE NEW NOTE
+            console.log(`[POST:${requestId}] Creating new note`);
+            
+            console.log(`[POST:${requestId}] Generating embeddings`);
+            const vector = await GetEmbeddings(text.trim());
+            
+            // Create new note document with user information
+            const newNote = {
+                url: url.trim(),
+                text: text.trim(),
+                highlightedText: highlightedText.trim(),
+                isPublic: isPublic,
+                userId: userId,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                vector: vector
+            };
+
+            console.log(`[POST:${requestId}] Inserting note into database`);
+            const result = await notesCollection.insertOne(newNote);
+
+            console.log(`[POST:${requestId}] ✓ Note created successfully with ID: ${result.insertedId}`);
+            return res.status(201).json({
+                success: true,
+                message: 'Note created successfully',
+                noteId: result.insertedId,
+                note: {
+                    _id: result.insertedId,
+                    url: newNote.url,
+                    text: newNote.text,
+                    highlightedText: newNote.highlightedText,
+                    isPublic: newNote.isPublic,
+                    userId: newNote.userId,
+                    createdAt: newNote.createdAt,
+                    updatedAt: newNote.updatedAt
+                }
+            });
         }
-        else{
-        // Create new note document with user information
-        const newNote = {
-            url: url.trim(),
-            text: text.trim(),
-            isPublic: isPublic,
-            userId: user?.userId || null, // Associate note with user if authenticated
-            userToken: user?.token || null, // Store token reference for validation
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            vector: await GetEmbeddings(text.trim())
-        };
-    
-
-        
-
-        // Save note to database
-        const result = await notesCollection.insertOne(newNote);
-
-        // Return success response (don't expose sensitive user data)
-        res.status(201).json({
-            success: true,
-            message: 'Note created successfully',
-            noteId: result.insertedId,
-            note: {
-                _id: result.insertedId,
-                url: newNote.url,
-                text: newNote.text,
-                isPublic: newNote.isPublic,
-                userId: newNote.userId,
-                createdAt: newNote.createdAt,
-                updatedAt: newNote.updatedAt
-            }
-        });
-    }
 
     } catch (error) {
-        console.error('Error creating note:', error);
-        res.status(500).json({
+        console.error(`[POST:${requestId}] ✗ Unhandled error:`, error);
+        return res.status(500).json({
             error: 'Internal server error',
-            message: 'Failed to create note'
+            message: 'Failed to process note',
+            details: process.env.NODE_ENV === 'development' ? error.message : undefined
         });
     }
 }
 
 /**
  * Handle GET requests - Fetch notes for a URL
- * Returns public notes and user's own notes if authenticated
+ * Returns user's own notes for the specified URL
  * @param {Object} req - Request object
  * @param {Object} res - Response object
  */
 async function handleGet(req, res) {
+    const requestId = Date.now();
+    console.log(`[GET:${requestId}] Starting request`);
+    
     try {
         const { url } = req.query;
+        console.log(`[GET:${requestId}] URL parameter: ${url?.substring(0, 50)}...`);
 
         // Validate required query parameter
         if (!url) {
+            console.warn(`[GET:${requestId}] Validation failed - missing url parameter`);
             return res.status(400).json({
                 error: 'Missing required parameter',
                 message: 'url query parameter is required'
@@ -221,22 +251,26 @@ async function handleGet(req, res) {
         }
 
         // Get user information from headers
-        const user = await getUserFromHeaders(req);
+        console.log(`[GET:${requestId}] Authenticating user`);
+        const userId = await getUserFromHeaders(req);
 
-        if (!user) {
-            return res.status(400).json({
-                error: 'Missing required user parameter',
-                message: 'user is required'
+        if (!userId) {
+            console.warn(`[GET:${requestId}] Authentication failed - no user found`);
+            return res.status(401).json({
+                error: 'Unauthorized',
+                message: 'Authentication required'
             });
         }
+        console.log(`[GET:${requestId}] User authenticated: ${userId}`);
 
         // Ensure database is connected
         try {
-            // Handle both ES6 and CommonJS module formats
+            console.log(`[GET:${requestId}] Connecting to database`);
             const dbConfigInstance = dbConfig.default || dbConfig;
             await dbConfigInstance.initialize();
+            console.log(`[GET:${requestId}] Database connected`);
         } catch (dbError) {
-            console.error('Database connection error:', dbError);
+            console.error(`[GET:${requestId}] Database connection failed:`, dbError);
             return res.status(503).json({
                 error: 'Database connection failed',
                 message: 'Unable to connect to database'
@@ -246,63 +280,56 @@ async function handleGet(req, res) {
         // Get notes collection
         const notesCollection = (dbConfig.default || dbConfig).getCollection('notes');
 
-        // Build query to fetch notes
-        let query = { url: url.trim() };
-
-        if (user) {
-            // If user is authenticated, fetch public notes AND their own notes
-            query = {
-                url: url.trim(),
-                $or: [
-                    { isPublic: true }, // All public notes
-                    { userId: user.userId } // User's own notes (public or private)
-                ]
-            };
-        } else {
-            // If not authenticated, only fetch public notes
-            query = {
-                url: url.trim(),
-                isPublic: true
-            };
-        }
+        // Build query to fetch user's notes for this URL
+        const query = {
+            url: url.trim(),
+            userId: userId
+        };
+        console.log(`[GET:${requestId}] Query:`, query);
 
         // Fetch notes from database
-        const notes = await notesCollection.find(query)
+        console.log(`[GET:${requestId}] Fetching notes from database`);
+        const notes = await notesCollection
+            .find(query)
             .sort({ createdAt: -1 })
             .toArray();
 
-        // Clean up response - don't expose sensitive user tokens
+        console.log(`[GET:${requestId}] Found ${notes.length} note(s)`);
+
+        // Clean up response - don't expose sensitive data
         const cleanNotes = notes.map(note => ({
             _id: note._id,
             url: note.url,
             text: note.text,
             isPublic: note.isPublic,
+            highlightedText: note.highlightedText,
             createdAt: note.createdAt,
-            updatedAt: note.updatedAt,
-            highlightedText: note.highlightedText
+            updatedAt: note.updatedAt
         }));
 
-        // Return the notes as a JSON array
-        res.status(200).json(cleanNotes);
+        console.log(`[GET:${requestId}] ✓ Sending ${cleanNotes.length} note(s)`);
+        return res.status(200).json(cleanNotes);
 
     } catch (error) {
-        console.error('Error fetching notes:', error);
-        res.status(500).json({
+        console.error(`[GET:${requestId}] ✗ Unhandled error:`, error);
+        return res.status(500).json({
             error: 'Internal server error',
-            message: 'Failed to fetch notes'
+            message: 'Failed to fetch notes',
+            details: process.env.NODE_ENV === 'development' ? error.message : undefined
         });
     }
 }
 
 /**
  * Main API handler function for Next.js
- * This single file handles different request methods (GET and POST)
- * Takes user headers to match up with OAuth and parse User object to get UserID
+ * Handles GET and POST requests for notes
  * @param {Object} req - Request object
  * @param {Object} res - Response object
  */
 export default async function handler(req, res) {
-    // Add CORS headers to the response to allow the extension to make requests
+    console.log(`[HANDLER] ${req.method} ${req.url}`);
+    
+    // Add CORS headers to all responses
     setCorsHeaders(res);
 
     // Handle different HTTP methods
@@ -312,21 +339,15 @@ export default async function handler(req, res) {
             break;
 
         case 'POST':
-            // For POST requests: Receive url, text, and isPublic from the request body
-            // Also parse user headers for OAuth authentication to get UserID
-            // Save a new note document to the notes collection in MongoDB with user association
             await handlePost(req, res);
             break;
 
         case 'GET':
-            // For GET requests: Receive a url from the query parameters
-            // Parse user headers to get UserID for authentication
-            // Fetch public notes AND user's own notes (if authenticated)
-            // Return the notes as a JSON array
             await handleGet(req, res);
             break;
 
         default:
+            console.warn(`[HANDLER] Method not allowed: ${req.method}`);
             res.status(405).json({
                 error: 'Method not allowed',
                 message: `HTTP method ${req.method} is not supported`
