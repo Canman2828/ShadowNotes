@@ -1,4 +1,4 @@
-import { SignedIn, SignedOut } from "@clerk/chrome-extension"
+import { SignedIn } from "@clerk/chrome-extension"
 import { useEffect, useState } from "react"
 
 import styles from "../../styles/ShadowNotes.module.css"
@@ -254,7 +254,6 @@ export default function Index() {
         </div>
         <Footer />
       </SignedIn>
-
     </div>
   )
 }
