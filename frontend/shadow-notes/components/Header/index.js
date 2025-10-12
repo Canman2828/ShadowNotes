@@ -1,9 +1,13 @@
-import styles from './Header.module.css';
+import styles from '../../styles/ShadowNotes.module.css';
 
-export default function Header() {
+export default function Header({currentSite}) {
   return (
-    <>
-      <p className={styles.head}>Header / Menu / Navigation</p>
-    </>
-  );
+    <div className={styles.header}>
+      <h1 className={styles.title}>Shadow Notes</h1>
+      <div className={styles.siteInfo}>
+        <span className={styles.siteIcon}>🌐</span>
+        <span className={styles.siteName}>{currentSite || "Loading..."}</span>
+      </div>
+    </div>
+  )
 }
