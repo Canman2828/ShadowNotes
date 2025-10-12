@@ -5,7 +5,6 @@ import { sendNotes } from "~helpers/send-note";
 import styles from "../../styles/ShadowNotes.module.css"
 import Footer from "../Footer/index"
 import Header from "../Header/index"
-import Dihh from "../dihh.js"
 import SemanticSearch from "../SemanticSearch"
 import {type Note} from "../../utils/notesInterface"
 import { send } from "process";
@@ -63,31 +62,6 @@ export default function Index() {
       }
     }
   }, [])
-
-  useEffect(() => {
-    const fetchNotes = async () => {
-      try {
-        chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
-          const url = new URL(tabs[0].url!)
-          const urlKey = url.hostname + url.pathname
-          // Using a placeholder URL for testing
-          const testUrl = urlKey; 
-          // userId is optional, passing null for now
-          const fetchedNotes = await getNote(testUrl);
-          setPublicNotes(fetchedNotes);
-        });
-      } catch (err) {
-        console.log(err.message);
-      } finally {
-        // Remove the (false); as it doesn't make sense here
-      }
-    };
-    while(publicNotes.length<=0){
-      fetchNotes()
-      setTimeout(() => {
-      }, 1000)
-    };
-  }, [publicNotes])
 
 
   const checkMongoAvailability = async () => {
@@ -150,30 +124,22 @@ export default function Index() {
     }
 
     // Load public notes from MongoDB
-    try {
-      const response = await fetch(`https://your-mongodb-api.herokuapp.com/api/notes?url=${encodeURIComponent(urlKey)}`, {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json'
+
+      const fetchNotes = async () => {
+        try {
+          const fetchedNotes = await getNote(urlKey)
+          setPublicNotes(fetchedNotes)
+          setMongoAvailable(true)
+        } catch (err) {
+          console.log(err.message)
+          setPublicNotes([])
+          setMongoAvailable(false)
         }
-      })
-      
-      if (response.ok) {
-        const data = await response.json()
-        const publicNotesData = Array.isArray(data) ? data : data.notes || []
-        console.log("Found public notes:", publicNotesData.length)
-        setPublicNotes(publicNotesData)
-        setMongoAvailable(true)
-      } else {
-        setPublicNotes([])
-        setMongoAvailable(false)
       }
-    } catch (error) {
-      console.error("Failed to load public notes:", error)
-      setPublicNotes([])
-      setMongoAvailable(false)
-    }
+      fetchNotes()
   }
+
+      
 
   const updateNoteText = async (noteId: string, newText: string, isPublic: boolean) => {
     if (isPublic) {
