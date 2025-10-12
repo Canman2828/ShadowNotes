@@ -4,9 +4,9 @@ ShadowNotes is a web extension that allows users to take notes directly on any w
 
 ## Features
 
-*   **On-page note-taking:** Create and view notes without leaving the webpage.
-*   **Privacy Control:** You can set the privacy level for your notes. Keep them private, share with specific people, or make them public.
-*   **AI-Powered Search (Upcoming):** We are building a feature to search for your notes based on content similarity, making it easier to find related ideas and information.
+- **On-page note-taking:** Create and view notes without leaving the webpage.
+- **Privacy Control:** You can set the privacy level for your notes. Keep them private or make them public.
+- **AI-Powered Search (Upcoming):** We are building a feature to search for your notes based on content similarity, making it easier to find related ideas and information.
 
 ## Getting Started
 
