@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { MongoClient, ObjectId } from 'mongodb';
-import GetEmbeddings from '@/lib/vector-gen';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 
 const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/';
 const client = new MongoClient(uri);
@@ -14,6 +14,26 @@ async function connectToDatabase() {
     console.log('Connected to MongoDB');
   }
   return client.db('shadownotes');
+}
+
+/**
+ * Generate embeddings using Google's Gemini API
+ * @param text - The text to generate embeddings for
+ * @returns Promise<number[]> - Array of embedding values
+ */
+async function GetEmbeddings(text: string): Promise<number[]> {
+  try {
+    const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
+    const model = genAI.getGenerativeModel({ model: 'text-embedding-004'});
+    
+    const result = await model.embedContent(text);
+    const embedding = result.embedding;
+    
+    return embedding.values;
+  } catch (error) {
+    console.error('Error generating embeddings:', error);
+    throw new Error('Failed to generate embeddings');
+  }
 }
 
 /**
