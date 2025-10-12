@@ -1,4 +1,5 @@
 import dbConfig from '../../lib/db-config.js';
+import GetEmbeddings from '../../lib/vector-gen.js';
 
 /**
  * Set CORS headers for cross-origin requests
@@ -107,7 +108,8 @@ async function handlePost(req, res) {
             userId: user?.userId || null, // Associate note with user if authenticated
             userToken: user?.token || null, // Store token reference for validation
             createdAt: new Date(),
-            updatedAt: new Date()
+            updatedAt: new Date(),
+            vector: await GetEmbeddings(text.trim())
         };
 
         // Save note to database
