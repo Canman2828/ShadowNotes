@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 
-import { getNote } from "../../helpers/get-note"
-import { sendNotes } from "~helpers/send-note";
+import { getNote } from '../../helpers/get-note';
+
 import styles from "../../styles/ShadowNotes.module.css"
-import { type Note } from "../../utils/notesInterface"
-import Footer from "../Footer"
-import Header from "../Header"
+import Footer from "../Footer/index"
+import Header from "../Header/index"
+import Dihh from "../dihh.js"
 import SemanticSearch from "../SemanticSearch"
+import {type Note} from "../../utils/notesInterface"
 
 export default function Index() {
   const [currentSite, setCurrentSite] = useState("")
@@ -17,13 +18,12 @@ export default function Index() {
   const [editingNote, setEditingNote] = useState<string | null>(null)
   const [editText, setEditText] = useState("")
   const [mongoAvailable, setMongoAvailable] = useState(false)
-  const [activeTab, setActiveTab] = useState<"notes" | "search">("notes")
-  const [error, setError] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<'notes' | 'search'>('notes')
 
   useEffect(() => {
     // Check MongoDB availability
     checkMongoAvailability()
-
+    
     // Get current tab info and load notes
     if (typeof chrome !== "undefined" && chrome.tabs) {
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -65,9 +65,7 @@ export default function Index() {
 
   const checkMongoAvailability = async () => {
     try {
-      const response = await fetch(
-        "https://your-mongodb-api.herokuapp.com/api/health"
-      )
+      const response = await fetch('https://your-mongodb-api.herokuapp.com/api/health')
       setMongoAvailable(response.ok)
     } catch (error) {
       setMongoAvailable(false)
@@ -76,7 +74,7 @@ export default function Index() {
 
   const loadNotesForSite = async (urlKey: string) => {
     console.log("Loading notes for:", urlKey)
-
+    
     // Load private notes from local storage
     if (typeof chrome !== "undefined" && chrome.storage) {
       const { snNotes = {} } = await chrome.storage.local.get(["snNotes"])
@@ -84,64 +82,53 @@ export default function Index() {
       console.log("Found private notes:", siteNotes.length)
       setPrivateNotes(siteNotes)
     }
-    //Send public notes
-    useEffect(()=>{
-      const sendNotesToServer = async () => {
-          try {
-            const response = await sendNotes(publicNotes);
-            if (response) {
-              console.log("Successfully sent public notes to server:", response.length);
-            }
-          } catch (error) {
-            console.error("Failed to send public notes:", error);
-          }
-        };
-        sendNotesToServer();
-      })
 
     // Load public notes from MongoDB
-    useEffect(() => {
-      const fetchNotes = async () => {
-        try {
-          const fetchedNotes = await getNote(currentSite)
-          setPublicNotes(fetchedNotes)
-          setMongoAvailable(true)
-        } catch (err) {
-          setError(err.message)
-          setPublicNotes([])
-          setMongoAvailable(false)
+    try {
+      const response = await fetch(`https://your-mongodb-api.herokuapp.com/api/notes?url=${encodeURIComponent(urlKey)}`, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json'
         }
+      })
+      
+      if (response.ok) {
+        const data = await response.json()
+        const publicNotesData = Array.isArray(data) ? data : data.notes || []
+        console.log("Found public notes:", publicNotesData.length)
+        setPublicNotes(publicNotesData)
+        setMongoAvailable(true)
+      } else {
+        setPublicNotes([])
+        setMongoAvailable(false)
       }
-
-      fetchNotes()
-    }, [currentSite])
+    } catch (error) {
+      console.error("Failed to load public notes:", error)
+      setPublicNotes([])
+      setMongoAvailable(false)
+    }
   }
 
-  const updateNoteText = async (
-    noteId: string,
-    newText: string,
-    isPublic: boolean
-  ) => {
+  const updateNoteText = async (noteId: string, newText: string, isPublic: boolean) => {
     if (isPublic) {
       // Update public note
       try {
-        useEffect(() => {
-          const fetchNotes = async () => {
-            try {
-              // userId is optional, passing null for now
-              const fetchedNotes = await getNote(currentSite)
-              setPublicNotes(fetchedNotes)
-            } catch (err) {
-              setError(err.message)
-            }
-          }
-
-          fetchNotes()
-        }, [])
-
+        const response = await fetch(`https://your-mongodb-api.herokuapp.com/api/notes/${noteId}`, {
+          method: 'PUT',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            userNote: newText,
+            hasUserNote: !!newText.trim(),
+            updatedAt: new Date().toISOString()
+          })
+        })
+        
         if (response.ok) {
           const updatedPublicNotes = publicNotes.map(note => 
-            (note._id === noteId)
+            (note.id === noteId || note._id === noteId)
               ? { ...note, userNote: newText, hasUserNote: !!newText.trim() }
               : note
           )
@@ -153,29 +140,24 @@ export default function Index() {
     } else {
       // Update private note
       const updatedPrivateNotes = privateNotes.map(note => 
-        note._id === noteId 
+        note.id === noteId 
           ? { ...note, userNote: newText, hasUserNote: !!newText.trim() }
           : note
       )
-
+      
       setPrivateNotes(updatedPrivateNotes)
-
+      
       // Save to local storage
       if (typeof chrome !== "undefined" && chrome.storage && chrome.tabs) {
-        chrome.tabs.query(
-          { active: true, currentWindow: true },
-          async (tabs) => {
-            if (tabs[0]) {
-              const url = new URL(tabs[0].url!)
-              const urlKey = url.hostname + url.pathname
-              const { snNotes = {} } = await chrome.storage.local.get([
-                "snNotes"
-              ])
-              snNotes[urlKey] = updatedPrivateNotes
-              await chrome.storage.local.set({ snNotes })
-            }
+        chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
+          if (tabs[0]) {
+            const url = new URL(tabs[0].url!)
+            const urlKey = url.hostname + url.pathname
+            const { snNotes = {} } = await chrome.storage.local.get(["snNotes"])
+            snNotes[urlKey] = updatedPrivateNotes
+            await chrome.storage.local.set({ snNotes })
           }
-        )
+        })
       }
     }
   }
@@ -184,18 +166,15 @@ export default function Index() {
     if (isPublic) {
       // Delete public note
       try {
-        const response = await fetch(
-          `https://your-mongodb-api.herokuapp.com/api/notes/${noteId}`,
-          {
-            method: "DELETE",
-            headers: {
-              Accept: "application/json"
-            }
+        const response = await fetch(`https://your-mongodb-api.herokuapp.com/api/notes/${noteId}`, {
+          method: 'DELETE',
+          headers: {
+            'Accept': 'application/json'
           }
-        )
-
+        })
+        
         if (response.ok) {
-          const updatedPublicNotes = publicNotes.filter(note => note._id !== noteId)
+          const updatedPublicNotes = publicNotes.filter(note => note.id !== noteId && note._id !== noteId)
           setPublicNotes(updatedPublicNotes)
         }
       } catch (error) {
@@ -204,25 +183,20 @@ export default function Index() {
       }
     } else {
       // Delete private note
-      const updatedPrivateNotes = privateNotes.filter(note => note._id !== noteId)
+      const updatedPrivateNotes = privateNotes.filter(note => note.id !== noteId)
       setPrivateNotes(updatedPrivateNotes)
 
       // Update local storage
       if (typeof chrome !== "undefined" && chrome.storage && chrome.tabs) {
-        chrome.tabs.query(
-          { active: true, currentWindow: true },
-          async (tabs) => {
-            if (tabs[0]) {
-              const url = new URL(tabs[0].url!)
-              const urlKey = url.hostname + url.pathname
-              const { snNotes = {} } = await chrome.storage.local.get([
-                "snNotes"
-              ])
-              snNotes[urlKey] = updatedPrivateNotes
-              await chrome.storage.local.set({ snNotes })
-            }
+        chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
+          if (tabs[0]) {
+            const url = new URL(tabs[0].url!)
+            const urlKey = url.hostname + url.pathname
+            const { snNotes = {} } = await chrome.storage.local.get(["snNotes"])
+            snNotes[urlKey] = updatedPrivateNotes
+            await chrome.storage.local.set({ snNotes })
           }
-        )
+        })
       }
     }
 
@@ -230,9 +204,9 @@ export default function Index() {
     if (typeof chrome !== "undefined" && chrome.tabs) {
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
         if (tabs[0]) {
-          chrome.tabs.sendMessage(tabs[0].id!, {
-            type: "SN_REMOVE_HIGHLIGHT",
-            id: noteId
+          chrome.tabs.sendMessage(tabs[0].id!, { 
+            type: "SN_REMOVE_HIGHLIGHT", 
+            id: noteId 
           })
         }
       })
@@ -253,7 +227,7 @@ export default function Index() {
   }
 
   const startEditing = (note: Note) => {
-    setEditingNote(note._id!)
+    setEditingNote(note.id || note._id!)
     setEditText(note.userNote || "")
   }
 
@@ -274,7 +248,7 @@ export default function Index() {
     if (typeof chrome !== "undefined" && chrome.tabs) {
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
         if (tabs[0]) {
-          chrome.tabs.sendMessage(tabs[0].id!, {
+          chrome.tabs.sendMessage(tabs[0].id!, { 
             type: "SN_SAVE_FROM_CONTEXT",
             isPublic: isPublic
           })
@@ -284,31 +258,25 @@ export default function Index() {
   }
 
   // Filter and combine notes based on toggle states
-  const displayedNotes = useMemo(() => {
-    return [
-      ...(showPrivateNotes
-        ? privateNotes.map((note) => ({ ...note, isPublic: false }))
-        : []),
-      ...(showPublicNotes
-        ? publicNotes.map((note) => ({ ...note, isPublic: true }))
-        : [])
-    ].sort((a, b) => {
-      const aTime = new Date(a.createdAt).getTime()
-      const bTime = new Date(b.createdAt).getTime()
-      return bTime - aTime
-    })
-  }, [showPrivateNotes, showPublicNotes, privateNotes, publicNotes])
+  const displayedNotes = [
+    ...(showPrivateNotes ? privateNotes.map(note => ({...note, isPublic: false})) : []),
+    ...(showPublicNotes ? publicNotes.map(note => ({...note, isPublic: true})) : [])
+  ].sort((a, b) => {
+    const aTime = new Date(a.createdAt).getTime()
+    const bTime = new Date(b.createdAt).getTime()
+    return bTime - aTime
+  })
 
   return (
     <div className={styles.container}>
       {/* Tab Navigation */}
       <div className={styles.tabNavigation}>
-        <button
+        <button 
           className={`${styles.tabButton} ${activeTab === "notes" ? styles.active : ""}`}
           onClick={() => setActiveTab("notes")}>
           📝 My Notes
         </button>
-        <button
+        <button 
           className={`${styles.tabButton} ${activeTab === "search" ? styles.active : ""}`}
           onClick={() => setActiveTab("search")}>
           🔍 Discover
@@ -336,26 +304,13 @@ export default function Index() {
                 checked={showPublicNotes}
                 onChange={(e) => setShowPublicNotes(e.target.checked)}
               />
-              <span className={styles.toggleText}>
-                🌐 Public ({publicNotes.length})
-              </span>
+              <span className={styles.toggleText}>🌐 Public ({publicNotes.length})</span>
             </label>
           </div>
-
+          
           {!mongoAvailable && (
             <div className={styles.mongoWarning}>
               ⚠️ Public notes unavailable - MongoDB API not connected
-            </div>
-          )}
-          {/* Error Display */}
-          {error && (
-            <div className={styles.errorMessage}>
-              <span>Error: {error}</span>
-              <button
-                onClick={() => setError(null)}
-                className={styles.closeError}>
-                ×
-              </button>
             </div>
           )}
 
@@ -378,9 +333,7 @@ export default function Index() {
                 </div>
               ) : (
                 displayedNotes.map((note) => (
-                  <div
-                    key={note._id}
-                    className={`${styles.noteItem} ${note.isPublic ? styles.publicNote : styles.privateNote}`}>
+                  <div key={note.id || note._id} className={`${styles.noteItem} ${note.isPublic ? styles.publicNote : styles.privateNote}`}>
                     {/* Note visibility indicator */}
                     <div className={styles.noteVisibility}>
                       {note.isPublic ? (
@@ -389,11 +342,11 @@ export default function Index() {
                         <span className={styles.privateBadge}>🔒 Private</span>
                       )}
                     </div>
-
+                    
                     <div className={styles.noteContent}>
                       {/* Highlighted Text */}
                       <div className={styles.highlightedText}>
-                        <span className={styles.highlightIcon}>✨✨</span>
+                        <span className={styles.highlightIcon}>✨</span>
                         <span className={styles.highlightQuote}>
                           "
                           {note.text.length > 80
@@ -405,7 +358,7 @@ export default function Index() {
 
                       {/* User Note */}
                       <div className={styles.userNoteSection}>
-                        {editingNote === note._id ? (
+                        {editingNote === (note.id || note._id) ? (
                           <div className={styles.editingNote}>
                             <textarea
                               className={styles.editTextarea}
@@ -434,7 +387,7 @@ export default function Index() {
                             onClick={() => startEditing(note)}>
                             {note.hasUserNote ? (
                               <div className={styles.userNote}>
-                                <span className={styles.noteIcon}>📝📝</span>
+                                <span className={styles.noteIcon}>📝</span>
                                 <span className={styles.noteText}>
                                   {note.userNote}
                                 </span>
@@ -460,7 +413,7 @@ export default function Index() {
                     <div className={styles.noteActions}>
                       <button
                         className={styles.jumpButton}
-                        onClick={() => jumpToHighlight(note._id!)}
+                        onClick={() => jumpToHighlight(note.id || note._id!)}
                         title="Jump to highlight on page">
                         🎯
                       </button>
@@ -472,7 +425,9 @@ export default function Index() {
                       </button>
                       <button
                         className={styles.deleteButton}
-                        onClick={() => deleteNote(note._id!, note.isPublic!)}
+                        onClick={() =>
+                          deleteNote(note.id || note._id!, note.isPublic!)
+                        }
                         title="Delete highlight and note">
                         🗑️
                       </button>
@@ -485,21 +440,18 @@ export default function Index() {
 
           {/* Save Options */}
           <div className={styles.saveOptions}>
-            <button
+            <button 
               className={styles.savePrivateButton}
               onClick={() => saveCurrentSelection(false)}
               title="Save selected text as private note">
               🔒 Save Private Note
             </button>
-            <button
+            <button 
               className={styles.savePublicButton}
               onClick={() => saveCurrentSelection(true)}
               disabled={!mongoAvailable}
-              title={
-                mongoAvailable
-                  ? "Save selected text as public note"
-                  : "MongoDB API not available"
-              }>
+              title={mongoAvailable ? "Save selected text as public note" : "MongoDB API not available"}
+            >
               🌐 Save Public Note
             </button>
           </div>
