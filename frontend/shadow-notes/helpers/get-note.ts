@@ -15,7 +15,7 @@ export async function getNote(url: string): Promise<Note[] | null> {
       'Content-Type': 'application/json',
     };
 
-    const response = await fetch(`/api/notes?url=${encodeURIComponent(url)}`, {
+    const response = await fetch(`localhost:3000/api/notes?url=${encodeURIComponent(url)}`, {
       method: 'GET',
       headers: headers,
     });
