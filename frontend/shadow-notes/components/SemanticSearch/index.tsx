@@ -232,13 +232,7 @@ export default function SemanticSearch({}: SemanticSearchProps) {
   return (
     <div className={styles.container}>
       {/* Search Header */}
-      <div className={styles.header}>
-        <h2 className={styles.title}>Discover Public Notes</h2>
-        <p className={styles.subtitle}>
-          Find insights from other users' highlights
-        </p>
-      </div>
-
+      
       {/* Search Form */}
       <form onSubmit={handleSearch} className={styles.searchForm}>
         <div className={styles.searchContainer}>
