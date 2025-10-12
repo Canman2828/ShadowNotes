@@ -1,52 +1,55 @@
 {
-  "name": "shadow-notes",
-  "displayName": "Shadow notes",
-  "version": "0.0.1",
-  "description": "An extension to take notes on a page.",
-  "author": "Cannedy, Drew, Khuram",
-  "scripts": {
-    "dev": "plasmo dev",
-    "build": "plasmo build",
-    "package": "plasmo package"
-  },
-  "dependencies": {
-    "@clerk/chrome-extension": "^2.7.3",
-    "@clerk/nextjs": "^6.33.3",
-    "plasmo": "0.90.5",
-    "react": "18.2.0",
-    "react-dom": "18.2.0"
-  },
-  "devDependencies": {
-    "@ianvs/prettier-plugin-sort-imports": "4.1.1",
-    "@types/chrome": "0.0.258",
-    "@types/node": "20.11.5",
-    "@types/react": "18.2.48",
-    "@types/react-dom": "18.2.18",
-    "prettier": "3.2.4",
-    "typescript": "5.3.3"
-  },
-  "manifest": {
-    "host_permissions": [
-      "https://*/*"
-    ],
-    "permissions": [
-      "storage",
-      "scripting",
-      "contextMenus",
-      "tabs",
-      "sidePanel"
-    ],
-    "commands": {
-      "save-highlight": {
-        "suggested_key": {
-          "default": "Ctrl+Shift+S",
-          "mac": "Command+Shift+S"
-        },
-        "description": "Save highlighted text as a note"
-      }
+ "name": "shadow-notes",
+ "displayName": "Shadow notes",
+ "version": "0.0.1",
+ "description": "An extension to take notes on a page.",
+ "author": "Cannedy, Drew, Khuram",
+ "scripts": {
+  "dev": "plasmo dev",
+  "build": "plasmo build",
+  "package": "plasmo package"
+ },
+ "dependencies": {
+  "@clerk/chrome-extension": "^2.7.3",
+  "@clerk/nextjs": "^6.33.3",
+  "plasmo": "0.90.5",
+  "react": "18.2.0",
+  "react-dom": "18.2.0"
+ },
+ "devDependencies": {
+  "@ianvs/prettier-plugin-sort-imports": "4.1.1",
+  "@types/chrome": "0.0.258",
+  "@types/node": "20.11.5",
+  "@types/react": "18.2.48",
+  "@types/react-dom": "18.2.18",
+  "prettier": "3.2.4",
+  "typescript": "5.3.3"
+ },
+ "manifest": {
+  "host_permissions": [
+   "https://*/*",
+   "https://*.herokuapp.com/*",
+   "https://*.mongodb.com/*", 
+   "https://*.vercel.app/*"
+  ],
+  "permissions": [
+   "storage",
+   "scripting",
+   "contextMenus",
+   "tabs",
+   "sidePanel"
+  ],
+  "commands": {
+   "save-highlight": {
+    "suggested_key": {
+     "default": "Ctrl+Shift+S",
+     "mac": "Command+Shift+S"
     },
-    "side_panel": {
-      "default_path": "sidepanel.html"
-    }
+    "description": "Save highlighted text as a note"
+   }
+  },
+  "side_panel": {
+   "default_path": "sidepanel.html"
   }
+ }
 }
