@@ -272,23 +272,20 @@ export default function Index() {
       {/* Tab Navigation */}
       <div className={styles.tabNavigation}>
         <button 
-          className={`${styles.tabButton} ${activeTab === 'notes' ? styles.active : ''}`}
-          onClick={() => setActiveTab('notes')}
-        >
+          className={`${styles.tabButton} ${activeTab === "notes" ? styles.active : ""}`}
+          onClick={() => setActiveTab("notes")}>
           📝 My Notes
         </button>
         <button 
-          className={`${styles.tabButton} ${activeTab === 'search' ? styles.active : ''}`}
-          onClick={() => setActiveTab('search')}
-        >
+          className={`${styles.tabButton} ${activeTab === "search" ? styles.active : ""}`}
+          onClick={() => setActiveTab("search")}>
           🔍 Discover
         </button>
       </div>
+      <Header currentSite={currentSite} activeTab={activeTab} />
 
-      {activeTab === 'notes' ? (
+      {activeTab === "notes" ? (
         <>
-          <Header currentSite={currentSite} />
-
           {/* Toggle Controls */}
           <div className={styles.toggleControls}>
             <label className={styles.toggleLabel}>
@@ -297,7 +294,9 @@ export default function Index() {
                 checked={showPrivateNotes}
                 onChange={(e) => setShowPrivateNotes(e.target.checked)}
               />
-              <span className={styles.toggleText}>🔒 Private ({privateNotes.length})</span>
+              <span className={styles.toggleText}>
+                🔒 Private ({privateNotes.length})
+              </span>
             </label>
             <label className={styles.toggleLabel}>
               <input
@@ -426,7 +425,9 @@ export default function Index() {
                       </button>
                       <button
                         className={styles.deleteButton}
-                        onClick={() => deleteNote(note.id || note._id!, note.isPublic!)}
+                        onClick={() =>
+                          deleteNote(note.id || note._id!, note.isPublic!)
+                        }
                         title="Delete highlight and note">
                         🗑️
                       </button>
@@ -442,8 +443,7 @@ export default function Index() {
             <button 
               className={styles.savePrivateButton}
               onClick={() => saveCurrentSelection(false)}
-              title="Save selected text as private note"
-            >
+              title="Save selected text as private note">
               🔒 Save Private Note
             </button>
             <button 
