@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import styles from '../../styles/ShadowNotes.module.css';
+import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/chrome-extension';
 
 export default function Index() {
   const [currentSite, setCurrentSite] = useState('');
@@ -139,6 +140,12 @@ export default function Index() {
     <div className={styles.container}>
       {/* Header */}
       <div className={styles.header}>
+      <SignedOut>
+          <SignInButton mode='modal' />
+        </SignedOut>
+        <SignedIn>
+          <UserButton />
+        </SignedIn>
         <h1 className={styles.title}>Shadow Notes</h1>
         <div className={styles.siteInfo}>
           <span className={styles.siteIcon}>🌐</span>
