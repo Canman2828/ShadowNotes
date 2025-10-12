@@ -1,5 +1,27 @@
 import dbConfig from '../../lib/db-config.js';
 import GetEmbeddings from '../../lib/vector-gen.js';
+import { getAuth, clerkClient } from '@clerk/nextjs/server'
+
+/**
+ * Extract user information from request headers
+ * @param {Object} req - Request object
+ * @returns {Object|null} User object or null if not authenticated
+ */
+async function getUserFromHeaders(req) {
+    try {
+        const { isAuthenticated, userId } = getAuth(req)
+
+        if (!isAuthenticated) {
+            return null
+          }
+        
+          return userId
+        
+    } catch (error) {
+        console.error('Error parsing user from headers:', error);
+        return null;
+    }
+}
 
 /**
  * Set CORS headers for cross-origin requests
@@ -38,6 +60,15 @@ async function handlePost(req, res) {
             });
         }
 
+        const user = await getUserFromHeaders(req);
+
+        if (!user) {
+            return res.status(401).json({
+                error: 'Unauthorized',
+                message: 'Authentication required to perform vector search'
+            });
+        }
+
         // Ensure database is connected
         try {
             const dbConfigInstance = dbConfig.default || dbConfig;
@@ -56,25 +87,34 @@ async function handlePost(req, res) {
 
         const agg = [
             {
-              '$vectorSearch': {
-                'index': 'vector_index',
-                'path': 'vector',
-                'queryVector': queryVector,
-                'numCandidates': 150,
-                'limit': 5
-              }
-            }, {
-              '$project': {
-                '_id': 1,
-                'text': 1,
-                'url': 1,
-                'createdAt': 1,
-                'score': {
-                  '$meta': 'vectorSearchScore'
+                '$vectorSearch': {
+                    'index': 'vector_index',
+                    'path': 'vector',
+                    'queryVector': queryVector,
+                    'numCandidates': 150,
+                    'limit': 5
                 }
-              }
+            },
+            {
+                '$match': {
+                    '$or': [
+                        { isPublic: true },
+                        { userId: user }
+                    ]
+                }
+            },
+            {
+                '$project': {
+                    '_id': 1,
+                    'text': 1,
+                    'url': 1,
+                    'createdAt': 1,
+                    'score': {
+                        '$meta': 'vectorSearchScore'
+                    }
+                }
             }
-          ];
+        ];
 
         const result = await notesCollection.aggregate(agg);
         const similarNotes = await result.toArray();
