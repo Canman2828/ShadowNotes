@@ -7,6 +7,7 @@ declare global {
     };
   }
 }
+import { type Note } from "~utils/notesInterface";
 
 export {}
 

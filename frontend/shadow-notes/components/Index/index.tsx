@@ -63,6 +63,28 @@ export default function Index() {
       }
     }
   }, [])
+/*
+  useEffect(() => {
+    const fetchNotes = async () => {
+      try {
+        chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
+          const url = new URL(tabs[0].url!)
+          const urlKey = url.hostname + url.pathname
+          // Using a placeholder URL for testing
+          const testUrl = urlKey; 
+          // userId is optional, passing null for now
+          const fetchedNotes = await getNote(testUrl);
+          setPublicNotes(fetchedNotes);
+        });
+      } catch (err) {
+        console.log(err.message);
+      } finally {
+        // Remove the (false); as it doesn't make sense here
+      }
+    };
+    fetchNotes();
+  }, [publicNotes])
+*/
 
   const checkMongoAvailability = async () => {
     try {
