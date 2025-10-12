@@ -8,6 +8,7 @@ import Header from "../Header/index.js"
 import Dihh from "../dihh.js"
 import SemanticSearch from "../SemanticSearch"
 import {type Note} from "../../utils/notesInterface"
+import { sendNotes } from "~helpers/send-note";
 
 export default function Index() {
   const [currentSite, setCurrentSite] = useState("")
@@ -82,6 +83,20 @@ export default function Index() {
       console.log("Found private notes:", siteNotes.length)
       setPrivateNotes(siteNotes)
     }
+    //Send public notes
+    useEffect(()=>{
+      const sendNotesToServer = async () => {
+          try {
+            const response = await sendNotes(publicNotes);
+            if (response) {
+              console.log("Successfully sent public notes to server:", response.length);
+            }
+          } catch (error) {
+            console.error("Failed to send public notes:", error);
+          }
+        };
+        sendNotesToServer();
+      })
 
     // Load public notes from MongoDB
     try {
