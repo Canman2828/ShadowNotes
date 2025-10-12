@@ -79,9 +79,10 @@ export default function Index() {
       const notesToSend: Note[] = publicNotes.map((note: any) => {
         const noteForBackend: Note = {
           url: note.urlKey || note.url,
-          text: note.text,
+          text: note.userNote,
           createdAt: note.createdAt,
           isPublic: true,
+          highlightedText: note.text
         };
 
         if (note.highlightedText) {

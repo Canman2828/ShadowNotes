@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getNote } from '../helpers/get-note';
 
-export default function Dihh() {
+export default function Dihh(url) {
     const [notes, setNotes] = useState(null);
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -10,7 +10,7 @@ export default function Dihh() {
         const fetchNotes = async () => {
             try {
                 // Using a placeholder URL for testing
-                const testUrl = 'https://example.com'; 
+                const testUrl = url; 
                 // userId is optional, passing null for now
                 const fetchedNotes = await getNote(testUrl);
                 setNotes(fetchedNotes);
