@@ -128,7 +128,7 @@ export default function Index() {
         
         if (response.ok) {
           const updatedPublicNotes = publicNotes.map(note => 
-            (note.id === noteId || note._id === noteId)
+            (note._id === noteId || note._id === noteId)
               ? { ...note, userNote: newText, hasUserNote: !!newText.trim() }
               : note
           )
@@ -140,7 +140,7 @@ export default function Index() {
     } else {
       // Update private note
       const updatedPrivateNotes = privateNotes.map(note => 
-        note.id === noteId 
+        note._id === noteId 
           ? { ...note, userNote: newText, hasUserNote: !!newText.trim() }
           : note
       )
@@ -174,7 +174,7 @@ export default function Index() {
         })
         
         if (response.ok) {
-          const updatedPublicNotes = publicNotes.filter(note => note.id !== noteId && note._id !== noteId)
+          const updatedPublicNotes = publicNotes.filter(note => note._id !== noteId && note._id !== noteId)
           setPublicNotes(updatedPublicNotes)
         }
       } catch (error) {
@@ -183,7 +183,7 @@ export default function Index() {
       }
     } else {
       // Delete private note
-      const updatedPrivateNotes = privateNotes.filter(note => note.id !== noteId)
+      const updatedPrivateNotes = privateNotes.filter(note => note._id !== noteId)
       setPrivateNotes(updatedPrivateNotes)
 
       // Update local storage
@@ -227,7 +227,7 @@ export default function Index() {
   }
 
   const startEditing = (note: Note) => {
-    setEditingNote(note.id || note._id!)
+    setEditingNote(note._id || note._id!)
     setEditText(note.userNote || "")
   }
 
@@ -334,7 +334,7 @@ export default function Index() {
                 </div>
               ) : (
                 displayedNotes.map((note) => (
-                  <div key={note.id || note._id} className={`${styles.noteItem} ${note.isPublic ? styles.publicNote : styles.privateNote}`}>
+                  <div key={note._id || note._id} className={`${styles.noteItem} ${note.isPublic ? styles.publicNote : styles.privateNote}`}>
                     {/* Note visibility indicator */}
                     <div className={styles.noteVisibility}>
                       {note.isPublic ? (
@@ -359,7 +359,7 @@ export default function Index() {
 
                       {/* User Note */}
                       <div className={styles.userNoteSection}>
-                        {editingNote === (note.id || note._id) ? (
+                        {editingNote === (note._id || note._id) ? (
                           <div className={styles.editingNote}>
                             <textarea
                               className={styles.editTextarea}
@@ -414,7 +414,7 @@ export default function Index() {
                     <div className={styles.noteActions}>
                       <button
                         className={styles.jumpButton}
-                        onClick={() => jumpToHighlight(note.id || note._id!)}
+                        onClick={() => jumpToHighlight(note._id || note._id!)}
                         title="Jump to highlight on page">
                         🎯
                       </button>
@@ -426,7 +426,7 @@ export default function Index() {
                       </button>
                       <button
                         className={styles.deleteButton}
-                        onClick={() => deleteNote(note.id || note._id!, note.isPublic!)}
+                        onClick={() => deleteNote(note._id || note._id!, note.isPublic!)}
                         title="Delete highlight and note">
                         🗑️
                       </button>

@@ -213,18 +213,15 @@ export async function POST(request: NextRequest) {
   try {
     // Parse request body
     const body = await request.json();
-    const { url, text, isPublic, highlightedText, id } = body;
+    const note:NoteDocument = body;
 
     console.log(`[POST:${requestId}] Request body:`, {
-      url: url?.substring(0, 50) + '...',
-      textLength: text?.length,
-      highlightedTextLength: highlightedText?.length,
-      isPublic,
-      noteId: id || 'NEW',
+      note:note + '...',
+      noteId: note._id || 'NEW',
     });
 
     // Validate required fields
-    if (!url || !text || !highlightedText) {
+    if (!note.url || !note.text || !note.highlightedText) {
       console.warn(`[POST:${requestId}] Validation failed - missing required fields`);
       return NextResponse.json(
         {
@@ -236,9 +233,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate isPublic field
-    if (typeof isPublic !== 'boolean') {
+    if (typeof note.isPublic !== 'boolean') {
       console.warn(
-        `[POST:${requestId}] Validation failed - isPublic must be boolean, got: ${typeof isPublic}`
+        `[POST:${requestId}] Validation failed - isPublic must be boolean, got: ${typeof note.isPublic}`
       );
       return NextResponse.json(
         {
@@ -304,15 +301,15 @@ export async function POST(request: NextRequest) {
     // Get notes collection
     const notesCollection = db.collection('notes');
 
-    if (id) {
+    if (note._id) {
       // UPDATE EXISTING NOTE
-      console.log(`[POST:${requestId}] Updating note: ${id}`);
+      console.log(`[POST:${requestId}] Updating note: ${note._id}`);
 
       let noteId;
       try {
-        noteId = new ObjectId(id);
+        noteId = new ObjectId(note._id);
       } catch (error) {
-        console.warn(`[POST:${requestId}] Invalid ObjectId: ${id}`);
+        console.warn(`[POST:${requestId}] Invalid ObjectId: ${note._id}`);
         return NextResponse.json(
           {
             error: 'Invalid note ID',
@@ -325,7 +322,7 @@ export async function POST(request: NextRequest) {
       const existingNote = await notesCollection.findOne({ _id: noteId }) as NoteDocument | null;
 
       if (!existingNote) {
-        console.warn(`[POST:${requestId}] Note not found: ${id}`);
+        console.warn(`[POST:${requestId}] Note not found: ${note._id}`);
         return NextResponse.json(
           {
             error: 'Note not found',
@@ -354,14 +351,14 @@ export async function POST(request: NextRequest) {
       }
 
       console.log(`[POST:${requestId}] Generating embeddings for updated note`);
-      const vector = await GetEmbeddings(text.trim());
+      const vector = await GetEmbeddings(note.text.trim());
 
       // Update the existing note
       const updatedNote = {
-        url: url.trim(),
-        text: text.trim(),
-        highlightedText: highlightedText.trim(),
-        isPublic: isPublic,
+        url: note.url.trim(),
+        text: note.text.trim(),
+        highlightedText: note.highlightedText.trim(),
+        isPublic: note.isPublic,
         updatedAt: new Date(),
         vector: vector,
       };
@@ -407,14 +404,14 @@ export async function POST(request: NextRequest) {
       console.log(`[POST:${requestId}] Creating new note`);
 
       console.log(`[POST:${requestId}] Generating embeddings`);
-      const vector = await GetEmbeddings(text.trim());
+      const vector = await GetEmbeddings(note.text.trim());
 
       // Create new note document with user information
       const newNote = {
-        url: url.trim(),
-        text: text.trim(),
-        highlightedText: highlightedText.trim(),
-        isPublic: isPublic,
+        url: note.url.trim(),
+        text: note.text.trim(),
+        highlightedText: note.highlightedText.trim(),
+        isPublic: note.isPublic,
         userId: userId,
         createdAt: new Date(),
         updatedAt: new Date(),
