@@ -63,7 +63,7 @@ export default function Index() {
       }
     }
   }, [])
-/*
+
   useEffect(() => {
     const fetchNotes = async () => {
       try {
@@ -84,7 +84,7 @@ export default function Index() {
     };
     fetchNotes();
   }, [publicNotes])
-*/
+
 
   const checkMongoAvailability = async () => {
     try {
