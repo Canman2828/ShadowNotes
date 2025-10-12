@@ -1,0 +1,30 @@
+{
+ "name": "next-chrome-starter",
+ "version": "0.0.1",
+ "description": "Next.js Chrome Extension Starter, Demo Example by ibnzUK. https://github.com/ibnzUK/next-chrome-starter",
+ "main": "index.js",
+ "scripts": {
+  "build": "npm run prep",
+  "prep": "npm run exp && node out.js && node copy-extension-files.js",
+  "exp": "next build",
+  "run": "next start",
+  "dev": "next dev",
+  "dev:extension": "npm run build && npm run watch",
+  "watch": "nodemon --watch components --watch pages --watch public --watch styles --watch utils --ext js,jsx,ts,tsx,css,json --exec \"npm run build\"",
+  "copy-extension-files": "node copy-extension-files.js"
+ },
+ "keywords": [],
+ "author": "",
+ "license": "ISC",
+ "dependencies": {
+  "@clerk/nextjs": "^6.33.3",
+  "glob": "^10.2.3",
+  "next": "^15.5.4",
+  "react": "^18.2.0",
+  "react-dom": "^18.2.0"
+ },
+ "devDependencies": {
+  "nodemon": "^3.0.2",
+  "chokidar": "^3.5.3"
+ }
+}
