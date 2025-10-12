@@ -6,7 +6,8 @@ function IndexPopup() {
 
   return (
       <div style={{
-        width: "400px"
+        width: "500px",
+    height: "700px"
       }}>
         <Index/>
       </div>

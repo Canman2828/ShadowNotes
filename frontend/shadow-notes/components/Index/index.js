@@ -2,7 +2,7 @@ import { SignedIn } from "@clerk/chrome-extension"
 import { useEffect, useState } from "react"
 import SemanticSearch from "../SemanticSearch"
 
-import styles from "../../styles/ShadowNotes.module.css"
+import styles from "../../styles/ShadowNotes-improved.module.css"
 import Footer from "../Footer/index.js"
 import Header from "../Header/index.js"
 
