@@ -1,33 +1,93 @@
-interface Note {
-  _id: string
-  url: string
-  text: string
-  isPublic: boolean
-  createdAt: string
-  updatedAt: string
-  highlightedText: string
+declare global {
+  interface Window {
+    Clerk?: {
+      session?: {
+        getToken: () => Promise<string | null>;
+      };
+    };
+  }
 }
 
-export async function semanticSearch(text: string): Promise<Note[] | null> {
-  try {
-    const response = await fetch("localhost:3000/api/vector", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        text: text
-      })
-    })
+export {};
 
-    if (!response.ok) {
-      throw new Error(`Failed to do semantic search: ${response.statusText}`)
+// ============================================
+// api.ts - API calls with proper authentication
+// ============================================
+
+interface Note {
+  _id: string;
+  url: string;
+  text: string;
+  isPublic: boolean;
+  createdAt: string;
+  updatedAt: string;
+  highlightedText: string;
+}
+
+/**
+ * Get authentication token from Clerk
+ */
+async function getAuthToken(): Promise<string | null> {
+  try {
+    // Check if Clerk is loaded
+    if (typeof window !== 'undefined' && window.Clerk?.session) {
+      const token = await window.Clerk.session.getToken();
+      return token;
+    }
+    return null;
+  } catch (error) {
+    console.error('[AUTH] Error getting token:', error);
+    return null;
+  }
+}
+
+/**
+ * Fetch notes for a specific URL
+ */
+export async function getSemanticResults(text: string): Promise<Note[] | null> {
+  try {
+    const encodedText= text;
+    const token = await getAuthToken();
+
+    if (!token) {
+      console.error('[API] No authentication token available');
+      return null;
     }
 
-    const notes = response.json()
-    return notes
+    const response = await fetch(
+      `http://localhost:3000/api/vector?text=${encodedText}`,
+      {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        console.warn('[API] User not authenticated');
+        return null;
+      }
+
+      if (response.status === 404) {
+        return null;
+      }
+
+      const errorData = await response.json().catch(() => ({
+        message: response.statusText,
+      }));
+
+      throw new Error(
+        `Failed to fetch notes: ${errorData.message || response.statusText}`
+      );
+    }
+
+    const notes: Note[] = await response.json();
+    return notes.length > 0 ? notes : null;
   } catch (error) {
-    console.error("Error doing semantic search:", error)
-    return null
+    console.error('[API] Error fetching notes:', error);
+    throw error;
   }
 }

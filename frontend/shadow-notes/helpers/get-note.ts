@@ -1,3 +1,5 @@
+import type { Note } from "~utils/notesInterface";
+
 declare global {
   interface Window {
     Clerk?: {

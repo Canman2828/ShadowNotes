@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 
 import { getNote } from "../../helpers/get-note"
+import { sendNotes } from "~helpers/send-note";
 import styles from "../../styles/ShadowNotes.module.css"
 import { type Note } from "../../utils/notesInterface"
 import Footer from "../Footer"
@@ -83,6 +84,20 @@ export default function Index() {
       console.log("Found private notes:", siteNotes.length)
       setPrivateNotes(siteNotes)
     }
+    //Send public notes
+    useEffect(()=>{
+      const sendNotesToServer = async () => {
+          try {
+            const response = await sendNotes(publicNotes);
+            if (response) {
+              console.log("Successfully sent public notes to server:", response.length);
+            }
+          } catch (error) {
+            console.error("Failed to send public notes:", error);
+          }
+        };
+        sendNotesToServer();
+      })
 
     // Load public notes from MongoDB
     useEffect(() => {
@@ -125,8 +140,8 @@ export default function Index() {
         }, [])
 
         if (response.ok) {
-          const updatedPublicNotes = publicNotes.map((note) =>
-            note._id === noteId || note._id === noteId
+          const updatedPublicNotes = publicNotes.map(note => 
+            (note._id === noteId)
               ? { ...note, userNote: newText, hasUserNote: !!newText.trim() }
               : note
           )
@@ -137,8 +152,8 @@ export default function Index() {
       }
     } else {
       // Update private note
-      const updatedPrivateNotes = privateNotes.map((note) =>
-        note._id === noteId
+      const updatedPrivateNotes = privateNotes.map(note => 
+        note._id === noteId 
           ? { ...note, userNote: newText, hasUserNote: !!newText.trim() }
           : note
       )
@@ -180,9 +195,7 @@ export default function Index() {
         )
 
         if (response.ok) {
-          const updatedPublicNotes = publicNotes.filter(
-            (note) => note._id !== noteId
-          )
+          const updatedPublicNotes = publicNotes.filter(note => note._id !== noteId)
           setPublicNotes(updatedPublicNotes)
         }
       } catch (error) {
@@ -191,9 +204,7 @@ export default function Index() {
       }
     } else {
       // Delete private note
-      const updatedPrivateNotes = privateNotes.filter(
-        (note) => note._id !== noteId
-      )
+      const updatedPrivateNotes = privateNotes.filter(note => note._id !== noteId)
       setPrivateNotes(updatedPrivateNotes)
 
       // Update local storage
