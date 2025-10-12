@@ -25,9 +25,9 @@ export default function Header({ currentSite, activeTab }: HeaderProps) {
       </SignedIn>
       {activeTab == "notes" ? (
         <>
-          <h1 className={styles.title}>Shadow Notes</h1>
+          <h1 className={styles.title}> Shadow Notes</h1>
           <div className={styles.siteInfo}>
-            <span className={styles.siteIcon}></span>
+            <span className={styles.siteIcon}>🌐</span>
             <span className={styles.siteName}>
               {currentSite || "Loading..."}
             </span>

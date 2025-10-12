@@ -2,9 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 
 import { getNote } from "../../helpers/get-note"
 import styles from "../../styles/ShadowNotes.module.css"
-import iconStyles from "../../styles/icons.module.css"
 import { type Note } from "../../utils/notesInterface"
-import Dihh from "../dihh.js"
 import Footer from "../Footer"
 import Header from "../Header"
 import SemanticSearch from "../SemanticSearch"
@@ -320,7 +318,7 @@ export default function Index() {
                 onChange={(e) => setShowPrivateNotes(e.target.checked)}
               />
               <span className={styles.toggleText}>
-                🔒 🔒 Private ({privateNotes.length})
+                🔒 Private ({privateNotes.length})
               </span>
             </label>
             <label className={styles.toggleLabel}>
@@ -330,7 +328,7 @@ export default function Index() {
                 onChange={(e) => setShowPublicNotes(e.target.checked)}
               />
               <span className={styles.toggleText}>
-                🌐 🌐 Public ({publicNotes.length})
+                🌐 Public ({publicNotes.length})
               </span>
             </label>
           </div>
@@ -498,7 +496,6 @@ export default function Index() {
               🌐 Save Public Note
             </button>
           </div>
-          <Dihh />
 
           <Footer />
         </>
