@@ -82,7 +82,7 @@ export default function Index() {
         // Remove the (false); as it doesn't make sense here
       }
     };
-    while(publicNotes.length<=0){
+    if(publicNotes.length<=0){
       fetchNotes()
       setTimeout(() => {
       }, 1000)
