@@ -74,7 +74,23 @@ export default function Index() {
           const testUrl = urlKey; 
           // userId is optional, passing null for now
           const fetchedNotes = await getNote(testUrl);
-          setPublicNotes(fetchedNotes);
+          if (fetchedNotes) {
+            const mappedNotes = fetchedNotes.map(note => {
+              // The backend sends userNote as 'text' and highlighted text as 'highlightedText'.
+              // The frontend expects 'text' to be the highlighted text and 'userNote' to be the user's note.
+              // So we need to swap them.
+              return {
+                ...note,
+                id: note._id,
+                text: note.highlightedText || "", // Safely fallback to empty string
+                userNote: note.text,
+                hasUserNote: !!note.text
+              };
+            });
+            setPublicNotes(mappedNotes);
+          } else {
+            setPublicNotes([]);
+          }
         });
       } catch (err) {
         console.log(err.message);
@@ -162,7 +178,16 @@ export default function Index() {
         const data = await response.json()
         const publicNotesData = Array.isArray(data) ? data : data.notes || []
         console.log("Found public notes:", publicNotesData.length)
-        setPublicNotes(publicNotesData)
+        const mappedNotes = publicNotesData.map(note => {
+          return {
+            ...note,
+            id: note._id,
+            text: note.highlightedText || "",
+            userNote: note.text,
+            hasUserNote: !!note.text
+          };
+        });
+        setPublicNotes(mappedNotes)
         setMongoAvailable(true)
       } else {
         setPublicNotes([])
@@ -481,9 +506,10 @@ export default function Index() {
                                 </span>
                               </div>
                             ) : (
-                              <div className={styles.noNote}>
-                                <span className={styles.addNotePrompt}>
-                                  Click to add your note...
+                              <div className={styles.userNote}>
+                                <span className={styles.noteIcon}>✨</span>
+                                <span className={styles.noteText}>
+                                  {note.text}
                                 </span>
                               </div>
                             )}
