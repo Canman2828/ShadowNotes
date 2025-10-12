@@ -1,9 +1,9 @@
+import { SignedIn, SignedOut } from "@clerk/chrome-extension"
 import { useEffect, useState } from "react"
 
 import styles from "../../styles/ShadowNotes.module.css"
-import Header from "../Header/index.js"
 import Footer from "../Footer/index.js"
-
+import Header from "../Header/index.js"
 
 export default function Index() {
   const [currentSite, setCurrentSite] = useState("")
@@ -255,8 +255,9 @@ export default function Index() {
           )}
         </div>
       </div>
-
-      <Footer />
+      <SignedIn>
+        <Footer />
+      </SignedIn>
     </div>
   )
 }
