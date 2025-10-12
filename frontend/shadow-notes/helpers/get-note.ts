@@ -8,21 +8,7 @@ declare global {
   }
 }
 
-export {};
-
-// ============================================
-// api.ts - API calls with proper authentication
-// ============================================
-
-interface Note {
-  _id: string;
-  url: string;
-  text: string;
-  isPublic: boolean;
-  createdAt: string;
-  updatedAt: string;
-  highlightedText: string;
-}
+export {}
 
 /**
  * Get authentication token from Clerk

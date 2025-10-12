@@ -55,8 +55,8 @@ interface CleanNote {
   _id: string;
   url: string;
   text: string;
-  isPublic: boolean;
   highlightedText: string;
+  isPublic: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

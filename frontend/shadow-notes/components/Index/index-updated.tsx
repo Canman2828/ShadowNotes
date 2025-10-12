@@ -1,19 +1,13 @@
 import { useEffect, useState } from "react"
-import SemanticSearch from "../SemanticSearch"
+
+import { getNote } from '../../helpers/get-note';
 
 import styles from "../../styles/ShadowNotes.module.css"
-import Header from "../Header/index.js"
 import Footer from "../Footer/index.js"
-
-interface Note {
-  id: string;
-  _id?: string;
-  text: string;
-  userNote?: string;
-  hasUserNote?: boolean;
-  createdAt: number | string;
-  isPublic?: boolean;
-}
+import Header from "../Header/index.js"
+import Dihh from "../dihh.js"
+import SemanticSearch from "../SemanticSearch"
+import {type Note} from "../../utils/notesInterface"
 
 export default function Index() {
   const [currentSite, setCurrentSite] = useState("")
