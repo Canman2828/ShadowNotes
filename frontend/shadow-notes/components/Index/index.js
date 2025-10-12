@@ -139,125 +139,122 @@ export default function Index() {
     setEditText("")
   }
 
-  return (
-    <div className={styles.container}>
-      <Header currentSite={currentSite} />
+  function Note({ note }) {
+    return (
+      <div key={note.id} className={styles.noteItem}>
+        <div className={styles.noteContent}>
+          {/* Highlighted Text */}
+          <div className={styles.highlightedText}>
+            <span className={styles.highlightIcon}>🖍️</span>
+            <span className={styles.highlightQuote}>
+              "
+              {note.text.length > 80
+                ? note.text.substring(0, 80) + "..."
+                : note.text}
+              "
+            </span>
+          </div>
 
-      {/* Notes List */}
-      <div className={styles.notesSection}>
-        <div className={styles.sectionHeader}>
-          <h3>Highlighted Notes ({notes.length})</h3>
-        </div>
-
-        <div className={styles.notesList}>
-          {notes.length === 0 ? (
-            <div className={styles.emptyState}>
-              <p>No highlighted notes yet</p>
-              <p className={styles.hint}>
-                • Select text on the page and right-click
-                <br />
-                • Choose "Save selection to Shadow Note"
-                <br />• Add your notes and jump back anytime!
-              </p>
-            </div>
-          ) : (
-            notes.map((note) => (
-              <div key={note.id} className={styles.noteItem}>
-                <div className={styles.noteContent}>
-                  {/* Highlighted Text */}
-                  <div className={styles.highlightedText}>
-                    <span className={styles.highlightIcon}>🖍️</span>
-                    <span className={styles.highlightQuote}>
-                      "
-                      {note.text.length > 80
-                        ? note.text.substring(0, 80) + "..."
-                        : note.text}
-                      "
-                    </span>
-                  </div>
-
-                  {/* User Note */}
-                  <div className={styles.userNoteSection}>
-                    {editingNote === note.id ? (
-                      <div className={styles.editingNote}>
-                        <textarea
-                          className={styles.editTextarea}
-                          value={editText}
-                          onChange={(e) => setEditText(e.target.value)}
-                          placeholder="Add your note about this highlight..."
-                          rows={3}
-                          autoFocus
-                        />
-                        <div className={styles.editButtons}>
-                          <button
-                            className={styles.saveButton}
-                            onClick={saveEdit}>
-                            Save
-                          </button>
-                          <button
-                            className={styles.cancelButton}
-                            onClick={cancelEdit}>
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div
-                        className={styles.noteDisplay}
-                        onClick={() => startEditing(note)}>
-                        {note.hasUserNote ? (
-                          <div className={styles.userNote}>
-                            <span className={styles.noteIcon}>📝</span>
-                            <span className={styles.noteText}>
-                              {note.userNote}
-                            </span>
-                          </div>
-                        ) : (
-                          <div className={styles.noNote}>
-                            <span className={styles.addNotePrompt}>
-                              Click to add your note...
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className={styles.noteMetadata}>
-                    <span className={styles.noteDate}>
-                      {new Date(note.createdAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                </div>
-
-                <div className={styles.noteActions}>
-                  <button
-                    className={styles.jumpButton}
-                    onClick={() => jumpToHighlight(note.id)}
-                    title="Jump to highlight on page">
-                    🎯
+          {/* User Note */}
+          <div className={styles.userNoteSection}>
+            {editingNote === note.id ? (
+              <div className={styles.editingNote}>
+                <textarea
+                  className={styles.editTextarea}
+                  value={editText}
+                  onChange={(e) => setEditText(e.target.value)}
+                  placeholder="Add your note about this highlight..."
+                  rows={3}
+                  autoFocus
+                />
+                <div className={styles.editButtons}>
+                  <button className={styles.saveButton} onClick={saveEdit}>
+                    Save
                   </button>
-                  <button
-                    className={styles.editButton}
-                    onClick={() => startEditing(note)}
-                    title="Edit note">
-                    ✏️
-                  </button>
-                  <button
-                    className={styles.deleteButton}
-                    onClick={() => deleteNote(note.id)}
-                    title="Delete highlight and note">
-                    🗑️
+                  <button className={styles.cancelButton} onClick={cancelEdit}>
+                    Cancel
                   </button>
                 </div>
               </div>
-            ))
-          )}
+            ) : (
+              <div
+                className={styles.noteDisplay}
+                onClick={() => startEditing(note)}>
+                {note.hasUserNote ? (
+                  <div className={styles.userNote}>
+                    <span className={styles.noteIcon}>📝</span>
+                    <span className={styles.noteText}>{note.userNote}</span>
+                  </div>
+                ) : (
+                  <div className={styles.noNote}>
+                    <span className={styles.addNotePrompt}>
+                      Click to add your note...
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className={styles.noteMetadata}>
+            <span className={styles.noteDate}>
+              {new Date(note.createdAt).toLocaleDateString()}
+            </span>
+          </div>
+        </div>
+
+        <div className={styles.noteActions}>
+          <button
+            className={styles.jumpButton}
+            onClick={() => jumpToHighlight(note.id)}
+            title="Jump to highlight on page">
+            🎯
+          </button>
+          <button
+            className={styles.editButton}
+            onClick={() => startEditing(note)}
+            title="Edit note">
+            ✏️
+          </button>
+          <button
+            className={styles.deleteButton}
+            onClick={() => deleteNote(note.id)}
+            title="Delete highlight and note">
+            🗑️
+          </button>
         </div>
       </div>
+    )
+  }
+  return (
+    <div className={styles.container}>
+      <Header currentSite={currentSite} />
       <SignedIn>
+        {/* Notes List */}
+        <div className={styles.notesSection}>
+          <div className={styles.sectionHeader}>
+            <h3>Highlighted Notes ({notes.length})</h3>
+          </div>
+
+          <div className={styles.notesList}>
+            {notes.length === 0 ? (
+              <div className={styles.emptyState}>
+                <p>No highlighted notes yet</p>
+                <p className={styles.hint}>
+                  • Select text on the page and right-click
+                  <br />
+                  • Choose "Save selection to Shadow Note"
+                  <br />• Add your notes and jump back anytime!
+                </p>
+              </div>
+            ) : (
+              notes.map((note) => <Note note={note} />)
+            )}
+          </div>
+        </div>
         <Footer />
       </SignedIn>
+
     </div>
   )
 }
