@@ -1,0 +1,561 @@
+/* Tab Navigation */
+.tabNavigation {
+  display: flex;
+  background: #f8f9fa;
+  border-bottom: 1px solid #dee2e6;
+  flex-shrink: 0;
+}
+
+.tabButton {
+  flex: 1;
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: #6c757d;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-bottom: 2px solid transparent;
+}
+
+.tabButton:hover {
+  background: #e9ecef;
+  color: #495057;
+}
+
+.tabButton.active {
+  background: white;
+  color: #667eea;
+  border-bottom-color: #667eea;
+}
+
+/* Toggle Controls */
+.toggleControls {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  padding: 8px 16px;
+  background: #f8f9fa;
+  border-bottom: 1px solid #eee;
+  flex-shrink: 0;
+}
+
+.toggleLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  background: rgba(102, 126, 234, 0.1);
+  padding: 4px 10px;
+  border-radius: 15px;
+  transition: background 0.2s ease;
+}
+
+.toggleLabel:hover {
+  background: rgba(102, 126, 234, 0.2);
+}
+
+.toggleLabel input[type="checkbox"] {
+  margin: 0;
+  cursor: pointer;
+}
+
+.toggleText {
+  font-weight: 500;
+  color: #495057;
+}
+
+.mongoWarning {
+  background: rgba(255, 193, 7, 0.1);
+  color: #856404;
+  padding: 6px 16px;
+  font-size: 11px;
+  text-align: center;
+  border-bottom: 1px solid #eee;
+  flex-shrink: 0;
+}
+
+/* Note Items with Public/Private styling */
+.noteItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #f1f3f4;
+  transition: background-color 0.2s ease;
+  position: relative;
+}
+
+.noteItem:hover {
+  background-color: #f8f9fa;
+}
+
+.publicNote {
+  border-left: 4px solid #28a745;
+}
+
+.privateNote {
+  border-left: 4px solid #6c757d;
+}
+
+.noteVisibility {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 1;
+}
+
+.publicBadge {
+  background: #d4edda;
+  color: #155724;
+  padding: 2px 6px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.privateBadge {
+  background: #e2e3e5;
+  color: #383d41;
+  padding: 2px 6px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+/* Save Options */
+.saveOptions {
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid #eee;
+  background: #f8f9fa;
+  flex-shrink: 0;
+}
+
+.savePrivateButton, .savePublicButton {
+  flex: 1;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 12px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.savePrivateButton {
+  background: #6c757d;
+  color: white;
+}
+
+.savePrivateButton:hover {
+  background: #5a6268;
+  transform: translateY(-1px);
+}
+
+.savePublicButton {
+  background: #28a745;
+  color: white;
+}
+
+.savePublicButton:hover:not(:disabled) {
+  background: #218838;
+  transform: translateY(-1px);
+}
+
+.savePublicButton:disabled {
+  background: #e9ecef;
+  color: #6c757d;
+  cursor: not-allowed;
+}
+
+/* Main Container - Improved for better space utilization */
+.container {
+  width: 100%;
+  min-height: 700px;
+  max-height: 900px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+/* For popup view - Chrome extension popup constraints */
+@media (max-height: 900px) {
+  .container {
+    height: 800px;
+    max-height: 800px;
+  }
+ 
+  .emptyState {
+    padding: 20px;
+  }
+}
+
+/* For medium screens */
+@media (max-height: 700px) {
+  .container {
+    height: 650px;
+    max-height: 650px;
+  }
+}
+
+/* For smaller screens, still maintain good usability */
+@media (max-height: 600px) {
+  .container {
+    height: 550px;
+    max-height: 550px;
+  }
+}
+
+/* Header - Reduced padding for more space */
+.header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 12px 20px;
+  border-bottom: 1px solid #e1e5e9;
+  flex-shrink: 0;
+}
+
+.title {
+  margin: 0 0 6px 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+.siteInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.9;
+}
+
+.siteIcon {
+  font-size: 14px;
+}
+
+.siteName {
+  font-size: 13px;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 3px 8px;
+  border-radius: 12px;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.signIn {
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 3px 8px;
+  border-radius: 8px;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Notes Section - Maximized for content */
+.notesSection {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0; /* Important for flex child to shrink */
+}
+
+.sectionHeader {
+  padding: 10px 20px 6px;
+  border-bottom: 1px solid #e1e5e9;
+  background: white;
+  flex-shrink: 0;
+}
+
+.sectionHeader h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.notesList {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0;
+  min-height: 0; /* Important for scrolling */
+}
+
+/* Empty State */
+.emptyState {
+  padding: 30px 20px;
+  text-align: center;
+  color: #6c757d;
+}
+
+.emptyState p:first-child {
+  font-size: 15px;
+  margin-bottom: 14px;
+  color: #495057;
+}
+
+.hint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6c757d;
+  background: #f8f9fa;
+  padding: 10px;
+  border-radius: 6px;
+  border-left: 3px solid #667eea;
+}
+
+.noteContent {
+  flex: 1;
+  min-width: 0;
+  padding-right: 60px; /* Space for badge */
+}
+
+.noteMetadata {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #6c757d;
+  flex-wrap: wrap;
+}
+
+.noteDate {
+  font-weight: 500;
+}
+
+.noteActions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.jumpButton,
+.editButton,
+.deleteButton {
+  background: none;
+  border: none;
+  padding: 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background-color 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+}
+
+.jumpButton:hover {
+  background-color: #e3f2fd;
+}
+
+.editButton:hover {
+  background-color: #fff3e0;
+}
+
+.deleteButton:hover {
+  background-color: #ffebee;
+}
+
+/* Highlighted text display */
+.highlightedText {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 6px;
+  background: #fff9c4;
+  border-left: 3px solid #ffeb3b;
+  border-radius: 4px;
+}
+
+.highlightIcon {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.highlightQuote {
+  font-style: italic;
+  color: #5d4037;
+  line-height: 1.3;
+  font-size: 12px;
+}
+
+/* User note section */
+.userNoteSection {
+  margin-bottom: 6px;
+}
+
+.editingNote {
+  width: 100%;
+}
+
+.editTextarea {
+  width: 100%;
+  padding: 6px;
+  border: 2px solid #667eea;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: inherit;
+  resize: vertical;
+  margin-bottom: 6px;
+}
+
+.editTextarea:focus {
+  outline: none;
+  border-color: #5a67d8;
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+}
+
+.editButtons {
+  display: flex;
+  gap: 6px;
+}
+
+.saveButton, .cancelButton {
+  padding: 3px 10px;
+  border: none;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.saveButton {
+  background: #4caf50;
+  color: white;
+}
+
+.saveButton:hover {
+  background: #45a049;
+}
+
+.cancelButton {
+  background: #f44336;
+  color: white;
+}
+
+.cancelButton:hover {
+  background: #da190b;
+}
+
+.noteDisplay {
+  cursor: pointer;
+  min-height: 20px;
+  display: flex;
+  align-items: center;
+}
+
+.userNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px;
+  background: #f0f7ff;
+  border-left: 3px solid #2196f3;
+  border-radius: 4px;
+}
+
+.noteIcon {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.noteText {
+  color: #1565c0;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.noNote {
+  padding: 6px;
+  border: 2px dashed #ccc;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.addNotePrompt {
+  color: #999;
+  font-size: 11px;
+  font-style: italic;
+}
+
+.noNote:hover {
+  border-color: #667eea;
+  background: #f8f9ff;
+}
+
+.noNote:hover .addNotePrompt {
+  color: #667eea;
+}
+
+/* Instructions section */
+.instructionsSection {
+  padding: 8px 20px;
+  background: #f0f7ff;
+  border-top: 1px solid #e1e5e9;
+  flex-shrink: 0;
+}
+
+.instructions {
+  margin: 0;
+  font-size: 11px;
+  color: #1565c0;
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* Scrollbar Styling */
+.notesList::-webkit-scrollbar {
+  width: 6px;
+}
+
+.notesList::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+.notesList::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.notesList::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* Responsive adjustments for side panel */
+@media (max-width: 450px) {
+  .container {
+    width: 100%;
+    height: 100vh;
+    border-radius: 0;
+  }
+ 
+  .header {
+    padding: 10px 16px;
+  }
+ 
+  .noteItem {
+    padding: 10px 16px;
+  }
+}
