@@ -1,26 +1,24 @@
 import { ClerkProvider } from "@clerk/chrome-extension"
-import dotenv from "dotenv"
 import { useState } from "react"
-
-
 
 import Index from "./components/Index/index"
 
-// Load environment variables from .env file
-dotenv.config()
-
-const PUBLISHABLE_KEY = process.env.PLASMO_PUBLIC_CLERK_PUBLISHABLE_KEY // REQUIRED
+const PUBLISHABLE_KEY = "pk_test_Y2F1c2FsLWNoaXBtdW5rLTc3LmNsZXJrLmFjY291bnRzLmRldiQ"
 
 function IndexPopup() {
   const [data, setData] = useState("")
 
   return (
+    <ClerkProvider
+    publishableKey={PUBLISHABLE_KEY}
+    >
     <div
       style={{
         width: "400px"
       }}>
       <Index />
     </div>
+    </ClerkProvider>
   )
 }
 
