@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { getSemanticResults } from '~helpers/semantic-search';
 
 interface SemanticSearchProps {}
 
@@ -90,54 +91,11 @@ export default function SemanticSearch({}: SemanticSearchProps) {
     saveSearchToHistory(query);
 
     try {
-      // Call your MongoDB API with semantic search
-      const response = await fetch('https://your-mongodb-api.herokuapp.com/api/search', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({
-          query: query,
-          filters: selectedFilters,
-          limit: 50,
-          semanticSearch: true
-        })
-      });
-
-      if (response.ok) {
-        const results = await response.json();
-        setSearchResults(results.notes || []);
-      } else {
-        // Fallback to simple text search if semantic search fails
-        await performSimpleSearch(query);
-      }
+      return await getSemanticResults(query)
     } catch (error) {
       console.error('Semantic search failed, falling back to simple search:', error);
-      await performSimpleSearch(query);
     } finally {
       setIsSearching(false);
-    }
-  };
-
-  const performSimpleSearch = async (query: string) => {
-    try {
-      const response = await fetch(`https://your-mongodb-api.herokuapp.com/api/notes/search?q=${encodeURIComponent(query)}`, {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json'
-        }
-      });
-
-      if (response.ok) {
-        const results = await response.json();
-        setSearchResults(results.notes || []);
-      } else {
-        setSearchResults([]);
-      }
-    } catch (error) {
-      console.error('Search failed:', error);
-      setSearchResults([]);
     }
   };
 
